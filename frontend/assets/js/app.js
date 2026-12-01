@@ -1,5 +1,5 @@
 import { apiFetch } from "./api.js";
-const ASSET_VERSION = "10.61";
+const ASSET_VERSION = "10.62";
 let allClients = [];
 
 const routes = {
@@ -72,6 +72,13 @@ const routes = {
         script: "/assets/js/pages/buyer_ledger.js",
         init: "initBuyerLedger",
         destroy: "destroyBuyerLedger"
+    },
+    supplier_ledger: {
+        page: "/pages/supplier_ledger.html",
+        url: "#supplier-ledger",
+        script: "/assets/js/pages/supplier_ledger.js",
+        init: "initSupplierLedger",
+        destroy: "destroySupplierLedger"
     },
 };
 

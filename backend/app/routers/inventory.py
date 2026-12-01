@@ -1,6 +1,7 @@
 from decimal import Decimal, ROUND_CEILING
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -42,6 +43,23 @@ def _get_products(
             detail="One or more products were not found for this business",
         )
     return by_id
+
+
+def _get_or_create_supplier(
+    db: Session,
+    client_id: int,
+    supplier_name: str,
+) -> models.Supplier:
+    supplier = db.query(models.Supplier).filter(
+        models.Supplier.client_id == client_id,
+        func.lower(models.Supplier.name) == supplier_name.lower(),
+    ).first()
+    if supplier:
+        return supplier
+    supplier = models.Supplier(client_id=client_id, name=supplier_name)
+    db.add(supplier)
+    db.flush()
+    return supplier
 
 
 def _serialize_bom(db: Session, bom: models.ProductBOM) -> dict:
@@ -130,6 +148,7 @@ def list_purchases(
     return [
         {
             "id": receipt.id,
+            "supplier_id": receipt.supplier_id,
             "supplier_name": receipt.supplier_name,
             "supplier_reference": receipt.supplier_reference,
             "received_date": receipt.received_date,
@@ -165,8 +184,10 @@ def create_purchase(
         raise HTTPException(status_code=422, detail="Supplier name is required")
     product_ids = {item.product_id for item in payload.items}
     products = _get_products(db, client_id, product_ids, lock=True)
+    supplier = _get_or_create_supplier(db, client_id, supplier_name)
     receipt = models.PurchaseReceipt(
         client_id=client_id,
+        supplier_id=supplier.id,
         supplier_name=supplier_name,
         supplier_reference=payload.supplier_reference.strip() if payload.supplier_reference else None,
         received_date=payload.received_date,
@@ -221,6 +242,7 @@ def update_purchase(
     supplier_name = payload.supplier_name.strip()
     if not supplier_name:
         raise HTTPException(status_code=422, detail="Supplier name is required")
+    supplier = _get_or_create_supplier(db, client_id, supplier_name)
 
     previous_quantities: dict[int, Decimal] = {}
     for item in receipt.items:
@@ -250,6 +272,7 @@ def update_purchase(
         product.stock_quantity = adjusted_stock
 
     receipt.supplier_name = supplier_name
+    receipt.supplier_id = supplier.id
     receipt.supplier_reference = (
         payload.supplier_reference.strip() if payload.supplier_reference else None
     )

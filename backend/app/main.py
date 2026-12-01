@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from app.routers import auth, dynamic_reference, products, inventory
-from app.routers import reference, invoices, clients, dashboard, reports, buyers, buyer_ledger
+from app.routers import reference, invoices, clients, dashboard, reports, buyers, buyer_ledger, supplier_ledger
     
 warnings.filterwarnings(
     "ignore",
@@ -43,6 +43,7 @@ app.include_router(dashboard.router)
 app.include_router(reports.router)
 app.include_router(buyers.router)
 app.include_router(buyer_ledger.router)
+app.include_router(supplier_ledger.router)
 app.include_router(products.router)
 app.include_router(inventory.router)
 app.include_router(auth.router)

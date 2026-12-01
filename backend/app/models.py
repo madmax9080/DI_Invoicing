@@ -150,10 +150,28 @@ class InventoryMovement(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
+class Supplier(Base):
+    __tablename__ = "suppliers"
+    id = Column(Integer, primary_key=True, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(150), nullable=False)
+    opening_balance = Column(
+        Numeric(18, 2),
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("client_id", "name", name="uq_supplier_name_per_client"),
+    )
+
+
 class PurchaseReceipt(Base):
     __tablename__ = "purchase_receipts"
     id = Column(Integer, primary_key=True, index=True)
     client_id = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id"), nullable=True, index=True)
     supplier_name = Column(String(150), nullable=False)
     supplier_reference = Column(String(100), nullable=True)
     received_date = Column(Date, nullable=False, index=True)
@@ -170,6 +188,20 @@ class PurchaseReceiptItem(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     quantity = Column(Numeric(15, 4), nullable=False)
     unit_cost = Column(Numeric(18, 4), nullable=False, default=0)
+
+
+class SupplierPayment(Base):
+    __tablename__ = "supplier_payments"
+    id = Column(Integer, primary_key=True, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False, index=True)
+    paid_date = Column(Date, nullable=False, index=True)
+    amount = Column(Numeric(18, 2), nullable=False)
+    payment_method = Column(String(50), nullable=True)
+    reference_number = Column(String(150), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class ProductBOM(Base):
