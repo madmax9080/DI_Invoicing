@@ -45,11 +45,27 @@ def _get_products(
     return by_id
 
 
-def _get_or_create_supplier(
+def _resolve_supplier(
     db: Session,
     client_id: int,
-    supplier_name: str,
+    supplier_id: int | None,
+    supplier_name: str | None,
 ) -> models.Supplier:
+    if supplier_id is not None:
+        supplier = db.query(models.Supplier).filter(
+            models.Supplier.id == supplier_id,
+            models.Supplier.client_id == client_id,
+        ).first()
+        if not supplier:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Supplier not found for this business",
+            )
+        return supplier
+
+    supplier_name = (supplier_name or "").strip()
+    if not supplier_name:
+        raise HTTPException(status_code=422, detail="Supplier is required")
     supplier = db.query(models.Supplier).filter(
         models.Supplier.client_id == client_id,
         func.lower(models.Supplier.name) == supplier_name.lower(),
@@ -179,16 +195,18 @@ def create_purchase(
     current_user=Depends(get_current_user),
 ):
     _owned_client(db, client_id, current_user["id"])
-    supplier_name = payload.supplier_name.strip()
-    if not supplier_name:
-        raise HTTPException(status_code=422, detail="Supplier name is required")
     product_ids = {item.product_id for item in payload.items}
     products = _get_products(db, client_id, product_ids, lock=True)
-    supplier = _get_or_create_supplier(db, client_id, supplier_name)
+    supplier = _resolve_supplier(
+        db,
+        client_id,
+        payload.supplier_id,
+        payload.supplier_name,
+    )
     receipt = models.PurchaseReceipt(
         client_id=client_id,
         supplier_id=supplier.id,
-        supplier_name=supplier_name,
+        supplier_name=supplier.name,
         supplier_reference=payload.supplier_reference.strip() if payload.supplier_reference else None,
         received_date=payload.received_date,
         notes=payload.notes.strip() if payload.notes else None,
@@ -239,10 +257,12 @@ def update_purchase(
     if not receipt:
         raise HTTPException(status_code=404, detail="Purchase receipt not found")
 
-    supplier_name = payload.supplier_name.strip()
-    if not supplier_name:
-        raise HTTPException(status_code=422, detail="Supplier name is required")
-    supplier = _get_or_create_supplier(db, client_id, supplier_name)
+    supplier = _resolve_supplier(
+        db,
+        client_id,
+        payload.supplier_id,
+        payload.supplier_name,
+    )
 
     previous_quantities: dict[int, Decimal] = {}
     for item in receipt.items:
@@ -271,7 +291,7 @@ def update_purchase(
             )
         product.stock_quantity = adjusted_stock
 
-    receipt.supplier_name = supplier_name
+    receipt.supplier_name = supplier.name
     receipt.supplier_id = supplier.id
     receipt.supplier_reference = (
         payload.supplier_reference.strip() if payload.supplier_reference else None
@@ -305,7 +325,7 @@ def update_purchase(
                 movement_date=payload.received_date,
                 reference_type="purchase",
                 reference_id=receipt.id,
-                notes=supplier_name,
+                notes=supplier.name,
                 created_by=current_user["id"],
             )
         )

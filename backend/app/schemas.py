@@ -253,11 +253,18 @@ class PurchaseReceiptLineCreate(BaseModel):
 
 
 class PurchaseReceiptCreate(BaseModel):
-    supplier_name: str = Field(..., min_length=1, max_length=150)
+    supplier_id: Optional[int] = Field(default=None, ge=1)
+    supplier_name: Optional[str] = Field(default=None, min_length=1, max_length=150)
     supplier_reference: Optional[str] = Field(default=None, max_length=100)
     received_date: date
     notes: Optional[str] = Field(default=None, max_length=2000)
     items: List[PurchaseReceiptLineCreate] = Field(..., min_items=1, max_items=100)
+
+    @model_validator(mode="after")
+    def validate_supplier(self):
+        if self.supplier_id is None and not (self.supplier_name or "").strip():
+            raise ValueError("Select a supplier")
+        return self
 
 
 class BOMComponentCreate(BaseModel):

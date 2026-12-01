@@ -4,6 +4,7 @@ import { showToast } from "../toast.js";
 const EVENTS_NS = ".inventory";
 let products = [];
 let boms = [];
+let suppliers = [];
 let purchaseReceipts = [];
 let productionOrders = [];
 let nextLineId = 0;
@@ -21,10 +22,11 @@ export function destroyInventory() {
     $("#purchaseForm, #bomForm, #productionForm").off(EVENTS_NS);
     $("#addPurchaseLineBtn, #addBomLineBtn, #cancelPurchaseEditBtn").off(EVENTS_NS);
     $("#purchaseLines, #bomLines, #bomHistoryBody, #purchaseHistoryBody, #productionHistoryBody").off(EVENTS_NS);
-    $("#bomFinishedProduct, #productionFinishedProduct, #productionQuantity").off(EVENTS_NS);
+    $("#bomFinishedProduct, #productionFinishedProduct, #productionQuantity, #purchaseSupplier").off(EVENTS_NS);
     $(".inventory-tabs").off(EVENTS_NS);
     products = [];
     boms = [];
+    suppliers = [];
     purchaseReceipts = [];
     productionOrders = [];
     editingPurchaseId = null;
@@ -139,25 +141,49 @@ async function refreshInventoryData() {
     if (!clientId) {
         throw new Error("Select a business before using inventory.");
     }
-    const [loadedProducts, loadedBoms, purchases, orders, movements] =
+    const [loadedProducts, loadedBoms, purchases, orders, movements, supplierResult] =
         await Promise.all([
             apiFetch("/products/"),
             apiFetch("/inventory/boms"),
             apiFetch("/inventory/purchases?limit=50"),
             apiFetch("/inventory/production-orders?limit=50"),
-            apiFetch("/inventory/movements?limit=100")
+            apiFetch("/inventory/movements?limit=100"),
+            apiFetch("/supplier-ledger/suppliers")
         ]);
+    const selectedSupplierId = $("#purchaseSupplier").val();
     products = loadedProducts;
     boms = loadedBoms;
+    suppliers = supplierResult.items;
     purchaseReceipts = purchases;
     productionOrders = orders;
     renderProductOptions();
+    renderSupplierOptions(selectedSupplierId);
     renderPurchaseHistory(purchases);
     renderBOMHistory();
     renderProductionHistory(orders);
     renderMovements(movements);
     loadSelectedBOM();
     renderProductionPreview();
+}
+
+function renderSupplierOptions(selectedSupplierId = "") {
+    const select = $("#purchaseSupplier").empty();
+    select.append(
+        $("<option>", {
+            value: "",
+            text: suppliers.length ? "Select a supplier" : "No suppliers available"
+        })
+    );
+    suppliers.forEach(supplier => {
+        select.append(
+            $("<option>", { value: supplier.id, text: supplier.name })
+        );
+    });
+    if (selectedSupplierId && suppliers.some(
+        supplier => String(supplier.id) === String(selectedSupplierId)
+    )) {
+        select.val(String(selectedSupplierId));
+    }
 }
 
 function renderProductOptions() {
@@ -265,7 +291,7 @@ async function savePurchase(event) {
             {
                 method: receiptId ? "PUT" : "POST",
                 body: {
-                    supplier_name: $("#purchaseSupplierName").val().trim(),
+                    supplier_id: Number($("#purchaseSupplier").val()),
                     supplier_reference: $("#purchaseReference").val().trim() || null,
                     received_date: $("#purchaseDate").val(),
                     notes: $("#purchaseNotes").val().trim() || null,
@@ -289,7 +315,11 @@ function startPurchaseEdit(receiptId) {
     if (!receipt) return;
 
     editingPurchaseId = receipt.id;
-    $("#purchaseSupplierName").val(receipt.supplier_name);
+    const supplierId = receipt.supplier_id
+        || suppliers.find(item =>
+            item.name.toLowerCase() === receipt.supplier_name.toLowerCase()
+        )?.id;
+    $("#purchaseSupplier").val(supplierId ? String(supplierId) : "");
     $("#purchaseReference").val(receipt.supplier_reference || "");
     $("#purchaseDate").val(receipt.received_date);
     $("#purchaseNotes").val(receipt.notes || "");
@@ -315,7 +345,7 @@ function resetPurchaseForm() {
     addPurchaseLine();
     $("#purchaseFormTitle").text("Receive a purchase");
     $("#purchaseFormSubtitle").text(
-        "Stock increases when a receipt is saved. Enter supplier invoice cost for reference."
+        "Stock increases when a receipt is saved, and item costs update the supplier balance."
     );
     $("#savePurchaseBtn").text("Save receipt");
     $("#cancelPurchaseEditBtn").addClass("d-none");
