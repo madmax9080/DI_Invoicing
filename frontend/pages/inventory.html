@@ -9,10 +9,10 @@
 
   <section class="panel-card">
     <div class="nav nav-pills inventory-tabs" role="tablist" aria-label="Inventory sections">
-      <button class="nav-link active" type="button" data-inventory-tab="purchases">Purchase receipts</button>
-      <button class="nav-link" type="button" data-inventory-tab="boms">Bills of materials</button>
+      <button class="nav-link active" type="button" data-inventory-tab="purchases">Purchase Receipts</button>
+      <button class="nav-link" type="button" data-inventory-tab="boms">Bills of Materials</button>
       <button class="nav-link" type="button" data-inventory-tab="production">Production</button>
-      <button class="nav-link" type="button" data-inventory-tab="movements">Stock ledger</button>
+      <button class="nav-link" type="button" data-inventory-tab="movements">Stock Ledger</button>
     </div>
   </section>
 
@@ -20,7 +20,7 @@
     <div class="panel-card">
       <div class="panel-header">
         <div>
-          <div id="purchaseFormTitle" class="panel-title">Receive a purchase</div>
+          <div id="purchaseFormTitle" class="panel-title">Receive a Purchase</div>
           <div id="purchaseFormSubtitle" class="panel-subtitle">Stock increases when a receipt is saved, and item costs update the supplier balance.</div>
         </div>
       </div>
@@ -47,7 +47,7 @@
           </div>
         </div>
         <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
-          <h3 class="inventory-subheading">Received items</h3>
+          <h3 class="inventory-subheading">Received Items</h3>
           <button id="addPurchaseLineBtn" class="btn btn-donezo-secondary btn-sm" type="button">Add item</button>
         </div>
         <div id="purchaseLines" class="inventory-lines"></div>
@@ -70,17 +70,17 @@
     <div class="panel-card">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Bill of materials</div>
+          <div class="panel-title">Bill of Materials</div>
           <div class="panel-subtitle">Set raw-material quantities required for one finished unit. Saving replaces that product's current recipe.</div>
         </div>
       </div>
       <form id="bomForm">
         <div class="col-md-6 mb-3">
-          <label class="donezo-label" for="bomFinishedProduct">Finished good</label>
+          <label class="donezo-label" for="bomFinishedProduct">Finished Good</label>
           <select id="bomFinishedProduct" class="form-select donezo-input" required></select>
         </div>
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h3 class="inventory-subheading">Raw material components</h3>
+          <h3 class="inventory-subheading">Raw Material Components</h3>
           <button id="addBomLineBtn" class="btn btn-donezo-secondary btn-sm" type="button">Add component</button>
         </div>
         <div id="bomLines" class="inventory-lines"></div>
@@ -88,10 +88,10 @@
       </form>
     </div>
     <div class="panel-card">
-      <div class="panel-title">Production recipes</div>
+      <div class="panel-title">Production Recipes</div>
       <div class="table-responsive mt-3">
         <table class="donezo-table table table-hover align-middle">
-          <thead><tr><th>Finished good</th><th>Components per unit</th></tr></thead>
+          <thead><tr><th>Finished Good</th><th>Components per unit</th></tr></thead>
           <tbody id="bomHistoryBody"><tr><td colspan="2" class="text-center text-muted">Loading recipes...</td></tr></tbody>
         </table>
       </div>
@@ -109,15 +109,15 @@
       <form id="productionForm">
         <div class="row g-3">
           <div class="col-md-5">
-            <label class="donezo-label" for="productionFinishedProduct">Finished good</label>
+            <label class="donezo-label" for="productionFinishedProduct">Finished Good</label>
             <select id="productionFinishedProduct" class="form-select donezo-input" required></select>
           </div>
           <div class="col-md-3">
-            <label class="donezo-label" for="productionQuantity">Quantity produced</label>
+            <label class="donezo-label" for="productionQuantity">Quantity Produced</label>
             <input id="productionQuantity" type="number" min="0.0001" step="0.0001" class="form-control donezo-input" required>
           </div>
           <div class="col-md-4">
-            <label class="donezo-label" for="productionDate">Production date</label>
+            <label class="donezo-label" for="productionDate">Production Date</label>
             <input id="productionDate" type="date" class="form-control donezo-input" required>
           </div>
           <div class="col-12">
@@ -130,10 +130,10 @@
       </form>
     </div>
     <div class="panel-card">
-      <div class="panel-title">Recent production orders</div>
+      <div class="panel-title">Recent Production Orders</div>
       <div class="table-responsive mt-3">
         <table class="donezo-table table table-hover align-middle">
-          <thead><tr><th>Date</th><th>Finished good</th><th class="text-end">Produced</th><th>Materials consumed</th><th class="text-end">Actions</th></tr></thead>
+          <thead><tr><th>Date</th><th>Finished Good</th><th class="text-end">Produced</th><th>Materials Consumed</th><th class="text-end">Actions</th></tr></thead>
           <tbody id="productionHistoryBody"><tr><td colspan="5" class="text-center text-muted">Loading production...</td></tr></tbody>
         </table>
       </div>
@@ -144,7 +144,7 @@
     <div class="panel-card">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Stock movement ledger</div>
+          <div class="panel-title">Stock Movement Ledger</div>
           <div class="panel-subtitle">Signed quantities show stock increases and consumption, sales, or reversals.</div>
         </div>
       </div>
