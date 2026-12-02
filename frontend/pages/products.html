@@ -65,14 +65,14 @@
         <div class="panel-title">Product list</div>
         <div class="panel-subtitle">Stock movements are recorded for opening balances, purchases, production, sales, and adjustments.</div>
       </div>
-      <div class="d-flex align-items-end flex-wrap gap-2 ms-auto">
-        <div class="col-lg-4 col-md-6">
-          <label for="productSearchInput" class="donezo-label">Search products</label>
-          <input id="productSearchInput" type="search" class="form-control donezo-input" placeholder="Search by name or HS code">
-        </div>
-        <button id="downloadStockPositionBtn" type="button" class="btn btn-donezo-secondary text-nowrap" title="Download stock position PDF" aria-label="Download stock position PDF">
-          <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
-          Stock position
+      <div class="col-lg-4 col-md-6">
+        <label for="productSearchInput" class="donezo-label">Search products</label>
+        <input id="productSearchInput" type="search" class="form-control donezo-input" placeholder="Search by name or HS code">
+      </div>
+      <div class="product-stock-actions ms-auto">
+        <button id="downloadStockPositionBtn" type="button" class="btn btn-donezo-secondary" title="Download stock position PDF" aria-label="Download stock position PDF">
+          <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+          <span>Stock position</span>
         </button>
       </div>
     </div>

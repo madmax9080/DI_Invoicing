@@ -65,7 +65,8 @@
     box-shadow: 0 10px 20px rgba(0, 155, 229, 0.2);
 }
 
-.buyer-ledger-page .buyer-ledger-actions {
+.buyer-ledger-page .buyer-ledger-actions,
+.products-page-shell .product-stock-actions {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
@@ -74,7 +75,8 @@
     gap: 8px;
 }
 
-.buyer-ledger-page .buyer-ledger-actions > button {
+.buyer-ledger-page .buyer-ledger-actions > button,
+.products-page-shell .product-stock-actions > button {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
@@ -542,13 +544,15 @@
         align-items: flex-start;
     }
 
-    .buyer-ledger-page .buyer-ledger-actions {
+    .buyer-ledger-page .buyer-ledger-actions,
+    .products-page-shell .product-stock-actions {
         gap: 5px;
         flex-wrap: wrap;
         justify-content: flex-start;
     }
 
-    .buyer-ledger-page .buyer-ledger-actions > button {
+    .buyer-ledger-page .buyer-ledger-actions > button,
+    .products-page-shell .product-stock-actions > button {
         gap: 4px;
         padding: 5px 7px;
         font-size: 0.72rem;
@@ -561,17 +565,20 @@
 }
 
 @media (max-width: 360px) {
-    .buyer-ledger-page .buyer-ledger-actions {
+    .buyer-ledger-page .buyer-ledger-actions,
+    .products-page-shell .product-stock-actions {
         gap: 3px;
         flex-wrap: wrap;
     }
 
-    .buyer-ledger-page .buyer-ledger-actions > button {
+    .buyer-ledger-page .buyer-ledger-actions > button,
+    .products-page-shell .product-stock-actions > button {
         padding: 4px 5px;
         font-size: 0.65rem;
     }
 
-    .buyer-ledger-page .buyer-ledger-actions > button i {
+    .buyer-ledger-page .buyer-ledger-actions > button i,
+    .products-page-shell .product-stock-actions > button i {
         display: none;
     }
 }
