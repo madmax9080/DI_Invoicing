@@ -210,6 +210,14 @@
     gap: 8px;
 }
 
+.inventory-page [data-inventory-pane="boms"] .donezo-table {
+    min-width: 0;
+}
+
+.inventory-page [data-inventory-pane="production"] .donezo-table {
+    min-width: 0;
+}
+
 .inventory-page .inventory-tabs .nav-link {
     border-radius: 10px;
     color: #3e5a70;
