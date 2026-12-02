@@ -307,7 +307,7 @@ function renderLedgerRows(transactions) {
         [
             transaction.date,
             transaction.transaction_type,
-            transaction.reference || "—",
+            transaction.purchase_id ? transaction.reference || "—" : "—",
             getDescription(transaction)
         ].forEach(value => row.append($("<td>").text(value)));
         row.append($("<td>", { class: "text-end" }).text(
