@@ -1,12 +1,24 @@
+from datetime import date
+from decimal import Decimal
+from io import BytesIO
 from typing import List, Optional
+from xml.sax.saxutils import escape
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, TableStyle
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from app import models, schemas
 from app.database import get_db
 from app.dependencies.auth_dependency import get_current_user
-from decimal import Decimal
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -66,6 +78,170 @@ def list_products(
         term = f"%{search.strip()}%"
         query = query.filter(models.Product.name.ilike(term))
     return query.order_by(func.lower(models.Product.name)).all()
+
+
+def _format_stock_quantity(value):
+    formatted = f"{Decimal(str(value or 0)):,.4f}"
+    return formatted.rstrip("0").rstrip(".") or "0"
+
+
+@router.get("/stock-position/pdf")
+def download_stock_position_pdf(
+    client_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    get_owned_client(db, client_id, current_user["id"])
+    products = (
+        db.query(models.Product)
+        .filter(models.Product.client_id == client_id)
+        .order_by(func.lower(models.Product.name))
+        .all()
+    )
+    production_totals = {
+        product.id: {"produced": Decimal("0"), "consumed": Decimal("0")}
+        for product in products
+    }
+    movement_totals = (
+        db.query(
+            models.InventoryMovement.product_id,
+            models.InventoryMovement.movement_type,
+            func.sum(models.InventoryMovement.quantity),
+        )
+        .filter(
+            models.InventoryMovement.client_id == client_id,
+            models.InventoryMovement.movement_type.in_(
+                ["production_output", "production_consumption"]
+            ),
+        )
+        .group_by(
+            models.InventoryMovement.product_id,
+            models.InventoryMovement.movement_type,
+        )
+        .all()
+    )
+    for product_id, movement_type, quantity in movement_totals:
+        totals = production_totals.get(product_id)
+        if totals is None:
+            continue
+        quantity = Decimal(str(quantity or 0))
+        if movement_type == "production_output":
+            totals["produced"] += quantity
+        else:
+            totals["consumed"] += abs(quantity)
+
+    generated_on = date.today()
+    buffer = BytesIO()
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(A4),
+        leftMargin=10 * mm,
+        rightMargin=10 * mm,
+        topMargin=12 * mm,
+        bottomMargin=12 * mm,
+        title="Stock Position Report",
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "StockPositionTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=16,
+        leading=20,
+        textColor=colors.HexColor("#146e98"),
+        alignment=TA_LEFT,
+        spaceAfter=2 * mm,
+    )
+    meta_style = ParagraphStyle(
+        "StockPositionMeta",
+        parent=styles["Normal"],
+        fontSize=8,
+        textColor=colors.HexColor("#64748b"),
+        spaceAfter=5 * mm,
+    )
+    header_style = ParagraphStyle(
+        "StockPositionHeader",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
+        textColor=colors.white,
+    )
+    cell_style = ParagraphStyle(
+        "StockPositionCell",
+        parent=styles["BodyText"],
+        fontSize=8,
+        leading=10,
+    )
+    story = [
+        Paragraph("Stock Position Report", title_style),
+        Paragraph(
+            f"Generated {generated_on.strftime('%d %b %Y')} - {len(products)} products"
+            " - Production totals are cumulative; closing stock includes all movements",
+            meta_style,
+        ),
+    ]
+    if products:
+        headers = (
+            "Product / invoice description",
+            "HS Code",
+            "Type",
+            "Unit",
+            "Opening stock",
+            "Produced (all-time)",
+            "Consumed (all-time)",
+            "Closing stock",
+        )
+        rows = [[Paragraph(escape(header), header_style) for header in headers]]
+        product_type_labels = {
+            "finished_good": "Finished good",
+            "raw_material": "Raw material",
+        }
+        for product in products:
+            product_type = product_type_labels.get(
+                product.product_type,
+                str(product.product_type or "").replace("_", " ").title(),
+            )
+            rows.append([
+                Paragraph(escape(str(product.name or "")), cell_style),
+                Paragraph(escape(str(product.hs_code or "-")), cell_style),
+                Paragraph(escape(product_type or "-"), cell_style),
+                Paragraph(escape(str(product.uom or "unit")), cell_style),
+                _format_stock_quantity(product.opening_stock_quantity),
+                _format_stock_quantity(production_totals[product.id]["produced"]),
+                _format_stock_quantity(production_totals[product.id]["consumed"]),
+                _format_stock_quantity(product.stock_quantity),
+            ])
+        table = LongTable(
+            rows,
+            colWidths=[76 * mm, 22 * mm, 28 * mm, 15 * mm, 34 * mm, 34 * mm, 34 * mm, 34 * mm],
+            repeatRows=1,
+            hAlign="LEFT",
+        )
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#146e98")),
+            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#dce8f1")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f7fbfe")]),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN", (4, 1), (-1, -1), "RIGHT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        story.append(table)
+    else:
+        story.append(Paragraph("No products found.", styles["Normal"]))
+    document.build(story)
+    return StreamingResponse(
+        BytesIO(buffer.getvalue()),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="stock_position_{generated_on.isoformat()}.pdf"'
+            )
+        },
+    )
 
 
 @router.post(

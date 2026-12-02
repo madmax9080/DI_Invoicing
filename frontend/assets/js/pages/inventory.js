@@ -496,7 +496,7 @@ function renderMovements(movements) {
     $("#inventoryMovementsBody").html(movements.map(movement => {
         const quantity = Number(movement.quantity);
         const reference = movement.reference_type
-            ? `${formatMovementType(movement.reference_type)} #${movement.reference_id || ""}`
+            ? formatMovementType(movement.reference_type)
             : "-";
         return `<tr>
             <td>${escapeHtml(movement.movement_date)}</td>
@@ -512,6 +512,9 @@ function renderMovements(movements) {
 function formatMovementType(type) {
     return {
         opening_balance: "Opening balance",
+        purchase: "Purchase",
+        production: "Production",
+        invoice: "Invoice",
         purchase_receipt: "Purchase receipt",
         production_consumption: "Production consumption",
         production_output: "Production output",

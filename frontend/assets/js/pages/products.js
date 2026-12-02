@@ -11,8 +11,7 @@ export async function initProducts() {
 }
 
 export function destroyProducts() {
-    $("#productForm").off(EVENTS_NS);
-    $("#productSearchInput").off(EVENTS_NS);
+    $("#productForm, #productSearchInput, #downloadStockPositionBtn").off(EVENTS_NS);
     $(document).off(EVENTS_NS);
     products = [];
     editingProductId = null;
@@ -25,6 +24,9 @@ function bindEvents() {
     $("#productSearchInput")
         .off(EVENTS_NS)
         .on(`input${EVENTS_NS}`, renderProducts);
+    $("#downloadStockPositionBtn")
+        .off(EVENTS_NS)
+        .on(`click${EVENTS_NS}`, downloadStockPositionPdf);
     $("#cancelProductEditBtn")
         .off(EVENTS_NS)
         .on(`click${EVENTS_NS}`, resetProductForm);
@@ -53,6 +55,26 @@ function bindEvents() {
                 console.error("Product deletion failed:", error);
             }
         });
+}
+
+async function downloadStockPositionPdf() {
+    const button = $("#downloadStockPositionBtn");
+    if (button.prop("disabled")) return;
+    button.prop("disabled", true);
+    try {
+        const blob = await apiFetch(
+            "/products/stock-position/pdf",
+            { responseType: "blob" }
+        );
+        downloadFile(
+            blob,
+            `Stock_Position_${new Date().toISOString().slice(0, 10)}.pdf`
+        );
+    } catch (error) {
+        console.error("Stock position PDF download failed:", error);
+    } finally {
+        button.prop("disabled", false);
+    }
 }
 
 async function loadProducts() {
@@ -192,4 +214,15 @@ function formatNumber(value) {
     return Number(value || 0).toLocaleString(undefined, {
         maximumFractionDigits: 4
     });
+}
+
+function downloadFile(blob, filename) {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
