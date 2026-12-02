@@ -239,7 +239,7 @@ def download_stock_position_pdf(
         media_type="application/pdf",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="stock_position_{generated_on.isoformat()}.pdf"'
+                'attachment; filename="stock_position.pdf"'
             )
         },
     )
