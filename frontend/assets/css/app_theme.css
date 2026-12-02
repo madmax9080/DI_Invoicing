@@ -102,6 +102,12 @@
     box-shadow: 0 0 0 3px rgba(0, 155, 229, 0.12);
 }
 
+.main #appContent .invoice-create-page .form-control,
+.main #appContent .invoice-create-page .form-select,
+.main #appContent .invoice-create-page .select2-container--default .select2-selection--single {
+    background-color: #fff;
+}
+
 .main #appContent .btn-donezo-primary,
 .main #appContent .export-btn,
 .main #appContent .template-btn,
