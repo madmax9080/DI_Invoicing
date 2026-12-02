@@ -1,6 +1,6 @@
 :root {
-    --app-primary: #146e98;
-    --app-primary-bright: #009be5;
+    --app-primary: #08795f;
+    --app-primary-bright: #0f8262;
     --app-text: #173c59;
     --app-muted: #64748b;
     --app-border: #e4edf4;
@@ -32,10 +32,10 @@
 .main #appContent .dashboard-hero {
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(20, 110, 152, 0.1);
+    border: 1px solid rgba(8, 121, 95, 0.1);
     border-radius: 20px;
     background:
-        radial-gradient(ellipse at top right, rgba(0, 155, 229, 0.07), transparent 40%),
+        radial-gradient(ellipse at top right, rgba(18, 138, 105, 0.07), transparent 40%),
         linear-gradient(135deg, #fff, #f5faff);
     box-shadow: var(--app-shadow);
 }
@@ -54,7 +54,7 @@
 }
 
 .main #appContent .panel-card:not(.dashboard-chart-panel):not(.reports-buyer-chart-panel) {
-    border: 1px solid rgba(20, 110, 152, 0.1);
+    border: 1px solid rgba(8, 121, 95, 0.1);
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.98);
     box-shadow: var(--app-shadow);
@@ -97,9 +97,9 @@
 .main #appContent .form-control:focus,
 .main #appContent .form-select:focus,
 .main #appContent .select2-container--default.select2-container--focus .select2-selection--single {
-    border-color: #69bce5;
+    border-color: #54b895;
     background-color: #fff;
-    box-shadow: 0 0 0 3px rgba(0, 155, 229, 0.12);
+    box-shadow: 0 0 0 3px rgba(18, 138, 105, 0.12);
 }
 
 .main #appContent .invoice-create-page .form-control,
@@ -188,8 +188,8 @@
     color: #dc2626;
 }
 
-.main #appContent #addBuyerBtn i,
-.main #appContent #importExcelBtn i {
+.main #appContent .buyer-page-shell #addBuyerBtn i,
+.main #appContent .import-shell #importExcelBtn i {
     color: #fff;
     font-size: 0.9rem;
 }
@@ -204,7 +204,7 @@
     background: linear-gradient(135deg, var(--app-primary), var(--app-primary-bright));
     color: #fff;
     font-weight: 600;
-    box-shadow: 0 6px 14px rgba(0, 115, 173, 0.16);
+    box-shadow: 0 6px 14px rgba(8, 121, 95, 0.16);
     transition: box-shadow 0.16s ease, transform 0.16s ease, filter 0.16s ease;
 }
 
@@ -215,7 +215,7 @@
 .main #appContent .create-invoice-btn:hover {
     color: #fff;
     filter: brightness(1.04);
-    box-shadow: 0 9px 18px rgba(0, 115, 173, 0.22);
+    box-shadow: 0 9px 18px rgba(8, 121, 95, 0.22);
     transform: translateY(-1px);
 }
 
@@ -317,7 +317,7 @@
     background: #fff;
     color: #3e5a70;
     font-weight: 600;
-    box-shadow: 0 4px 12px rgba(0, 115, 173, 0.08);
+    box-shadow: 0 4px 12px rgba(8, 121, 95, 0.08);
     transition: box-shadow 0.16s ease, transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
@@ -332,11 +332,11 @@
     border-color: transparent;
     background: linear-gradient(135deg, var(--app-primary), var(--app-primary-bright));
     color: #fff;
-    box-shadow: 0 10px 20px rgba(0, 155, 229, 0.2);
+    box-shadow: 0 10px 20px rgba(18, 138, 105, 0.2);
 }
 
 .inventory-page .inventory-tabs .nav-link:focus-visible {
-    outline: 3px solid rgba(0, 155, 229, 0.25);
+    outline: 3px solid rgba(18, 138, 105, 0.25);
     outline-offset: 2px;
 }
 
@@ -407,7 +407,7 @@
 }
 
 .client-card {
-    border-color: rgba(20, 110, 152, 0.12);
+    border-color: rgba(8, 121, 95, 0.12);
     border-radius: 14px;
     box-shadow: var(--app-shadow);
 }
@@ -469,7 +469,7 @@
 
 .logout-btn:focus-visible,
 .main #appContent button:focus-visible {
-    outline: 3px solid rgba(0, 155, 229, 0.22);
+    outline: 3px solid rgba(18, 138, 105, 0.22);
     outline-offset: 2px;
 }
 

@@ -30,8 +30,8 @@
 
 .invoice-create-page .form-control:focus,
 .invoice-create-page .form-select:focus {
-  border-color: #009be5;
-  box-shadow: 0 0 0 3px rgba(0, 155, 229, 0.14);
+  border-color: #0f8262;
+  box-shadow: 0 0 0 3px rgba(18, 138, 105, 0.14);
 }
 
 .invoice-create-page .invoice-autocomplete {
@@ -74,7 +74,7 @@
 }
 
 .invoice-create-page .invoice-suggestion-option:focus-visible {
-  outline: 2px solid #69bce5;
+  outline: 2px solid #54b895;
   outline-offset: -2px;
 }
 
@@ -130,7 +130,7 @@
 .panel-title {
   font-size: 1rem;
   font-weight: 700;
-  color: #146e98;
+  color: #08795f;
 }
 
 .panel-subtitle {
@@ -265,7 +265,7 @@ input[type="number"] {
 }
 
 .select2-results__option--highlighted {
-  background-color: #009be5 !important;
+  background-color: #0f8262 !important;
   color: #fff;
 }
 

@@ -61,7 +61,7 @@ async function loadSalesByBuyerChart() {
                 y: value
             }))
         }],
-        colors: ["#009be5"],
+        colors: ["#0f8262"],
         plotOptions: {
             bar: {
                 horizontal: true,
@@ -76,7 +76,7 @@ async function loadSalesByBuyerChart() {
             gradient: {
                 shade: "light",
                 type: "horizontal",
-                gradientToColors: ["#146e98"],
+                gradientToColors: ["#08795f"],
                 stops: [0, 100],
                 opacityFrom: 0.95,
                 opacityTo: 0.78
@@ -86,7 +86,7 @@ async function loadSalesByBuyerChart() {
             enabled: true,
             formatter: formatBuyerSales,
             style: {
-                colors: ["#146e98"],
+                colors: ["#08795f"],
                 fontSize: "10px",
                 fontWeight: 600
             },

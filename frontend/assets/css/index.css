@@ -2,10 +2,10 @@
   --bg-main:        #ffffff;
   --panel-bg:       #f8fafc;
   --glass-bg:       rgba(248, 250, 252, 0.78);
-  --accent-start:   #009be5;
-  --accent-end:     #146e98;
-  --accent-gradient: linear-gradient(135deg, #227aa3 0%, #009be5 100%);
-  --green-glow:       0 0 20px #146e98;
+  --accent-start:   #0f8262;
+  --accent-end:     #08795f;
+  --accent-gradient: linear-gradient(135deg, #08795f 0%, #0f8262 100%);
+  --green-glow:       0 0 20px #08795f;
   --text-primary:   #111827;
   --text-muted:     #6b7280;  
   --shadow-light:   10px 10px 20px rgba(255, 255, 255, 0.92);

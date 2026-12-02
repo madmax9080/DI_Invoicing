@@ -172,19 +172,19 @@ async function loadMonthlySalesChart() {
                     },
                     dropShadow: { enabled: false }
                 },
-                colors:["#009be5"],
+                colors:["#0f8262"],
                 annotations: {
                     points: [{
                         x: labels[labels.length - 1],
                         y: seriesData[seriesData.length - 1],
                         marker: {
                             size: 6,
-                            fillColor: "#146e98"
+                            fillColor: "#08795f"
                         },
                         label: {
-                            borderColor: "#009be5",
+                            borderColor: "#0f8262",
                             style: {
-                                background: "#146e98",
+                                background: "#08795f",
                                 color: "#fff"
                             }
                         }
@@ -255,7 +255,7 @@ async function loadMonthlySalesChart() {
                     size: 0,
                     strokeWidth: 2,
                     strokeColors: "#fff",
-                    colors: ["#009be5"],
+                    colors: ["#0f8262"],
                     hover: {
                         size: 6
                     }
@@ -370,7 +370,7 @@ async function loadQuarterlySalesChart(){
             },
             background: { enabled: false }
         },
-        colors:["#009be5"],
+        colors:["#0f8262"],
         legend:{ show:false },
         states:{ hover:{ filter:{ type:"lighten", value:0.06 } } }
     };
@@ -448,12 +448,12 @@ async function loadInvoiceCountChart() {
                     y: values[values.length - 1],
                     marker: {
                         size: 6,
-                        fillColor: "#146e98"
+                        fillColor: "#08795f"
                     },
                     label: {
-                        borderColor: "#009be5",
+                        borderColor: "#0f8262",
                         style: {
-                            background: "#146e98",
+                            background: "#08795f",
                             color: "#fff"
                         }
                     }
@@ -463,7 +463,7 @@ async function loadInvoiceCountChart() {
                 name: "Invoices",
                 data: values
             }],
-            colors: ["#009be5"],
+            colors: ["#0f8262"],
             stroke: {
                 curve: "smooth",
                 width: 2.8,
@@ -474,7 +474,7 @@ async function loadInvoiceCountChart() {
                 gradient: {
                     shade: "dark",
                     type: "vertical",
-                    gradientToColors: ["#146e98"],
+                    gradientToColors: ["#08795f"],
                     opacityFrom: 0.4,
                     opacityTo: 0.04,
                     stops: [0, 100]
@@ -484,7 +484,7 @@ async function loadInvoiceCountChart() {
                 size: 0,
                 strokeWidth: 2,
                 strokeColors: "#fff",
-                colors: ["#009be5"],
+                colors: ["#0f8262"],
                 hover: {
                     size: 5
                 }
