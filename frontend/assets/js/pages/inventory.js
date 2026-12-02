@@ -458,7 +458,7 @@ function renderBOMHistory() {
                 ${bom.components.map(component =>
         `${formatNumber(component.quantity_per_unit)} ${escapeHtml(component.component_uom)} ${escapeHtml(component.component_product_name)}`
     ).join("<br>")}
-                <button class="btn btn-sm btn-donezo-secondary compact-table-action mt-2" type="button" data-edit-bom="${bom.finished_product_id}" aria-label="Edit recipe" title="Edit recipe">
+                <button class="btn btn-sm btn-donezo-secondary compact-table-action ms-2" type="button" data-edit-bom="${bom.finished_product_id}" aria-label="Edit recipe" title="Edit recipe">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
                 </button>
             </td>
