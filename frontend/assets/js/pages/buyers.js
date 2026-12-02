@@ -162,7 +162,7 @@ function renderBuyersTable() {
                     ${skip + index + 1}
                 </td>
                 <td>
-                    <div class="d-flex gap-2">
+                    <div class="d-inline-flex align-items-center gap-1">
                         <button
                             class="
                                 btn

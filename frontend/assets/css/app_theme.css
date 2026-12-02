@@ -129,6 +129,34 @@
     padding: 0;
 }
 
+.main #appContent .buyer-page-shell .edit-buyer-btn,
+.main #appContent .buyer-page-shell .delete-buyer-btn,
+.main #appContent .reports-container .cancel-btn,
+.main #appContent .reports-container .delete-btn,
+.main #appContent .reports-container .download-pdf {
+    display: inline-flex;
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.main #appContent .buyer-page-shell .edit-buyer-btn i,
+.main #appContent .buyer-page-shell .delete-buyer-btn i,
+.main #appContent .reports-container .cancel-btn i,
+.main #appContent .reports-container .delete-btn i,
+.main #appContent .reports-container .download-pdf i {
+    font-size: 0.75rem;
+}
+
+.main #appContent .reports-container .cancel-btn i {
+    color: #d97706;
+}
+
 .main #appContent .edit-item i,
 .main #appContent .edit-draft i,
 .main #appContent .ledger-receipt-edit i,
@@ -156,6 +184,12 @@
 .main #appContent #ledgerPdfExportBtn i,
 .main #appContent #supplierLedgerPdfExportBtn i {
     color: #dc2626;
+}
+
+.main #appContent #addBuyerBtn i,
+.main #appContent #importExcelBtn i {
+    color: #fff;
+    font-size: 0.9rem;
 }
 
 .main #appContent .btn-donezo-primary,
