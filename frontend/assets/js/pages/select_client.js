@@ -119,13 +119,8 @@ async function handleCreateClient() {
         return;
     }
     const ntn = payload.sellerNTNCNIC;
-    if (!/^\d+$/.test(ntn)) {
-        showToast("Registration number must contain digits only", "warning");
-        resetBtn();
-        return;
-    }
     if (ntn.length !== 7 && ntn.length !== 13) {
-        showToast("Enter valid NTN (7 digits) or CNIC (13 digits)", "warning");
+        showToast("Enter valid NTN (7 characters) or CNIC (13 characters)", "warning");
         resetBtn();
         return;
     }
