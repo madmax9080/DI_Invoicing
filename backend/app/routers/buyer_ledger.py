@@ -969,13 +969,13 @@ def export_buyer_ledger_pdf(
         title=f"Buyer Ledger - {buyer.name}",
         author="Powered by bizOrbit by Pegasus Solutions",
     )
-    navy = colors.HexColor("#146E98")
-    blue = colors.HexColor("#009BE5")
-    pale = colors.HexColor("#F5FAFF")
-    stripe = colors.HexColor("#F5FAFF")
-    ink = colors.HexColor("#173C59")
+    navy = colors.HexColor("#08795F")
+    blue = colors.HexColor("#0F8262")
+    pale = colors.HexColor("#F2F9F5")
+    stripe = colors.HexColor("#F2F9F5")
+    ink = colors.HexColor("#1F3A32")
     muted = colors.HexColor("#64748B")
-    border = colors.HexColor("#E4EDF4")
+    border = colors.HexColor("#DFEBE4")
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         "LedgerTitle",
@@ -1001,7 +1001,7 @@ def export_buyer_ledger_pdf(
         parent=styles["Normal"],
         fontSize=9,
         leading=11,
-        textColor=colors.HexColor("#F5FAFF"),
+        textColor=colors.HexColor("#F2F9F5"),
         splitLongWords=True,
     )
     header_meta_style = ParagraphStyle(
@@ -1010,7 +1010,7 @@ def export_buyer_ledger_pdf(
         fontSize=7,
         leading=9,
         alignment=TA_RIGHT,
-        textColor=colors.HexColor("#F5FAFF"),
+        textColor=colors.HexColor("#F2F9F5"),
     )
     meta_label_style = ParagraphStyle(
         "LedgerMetaLabel",

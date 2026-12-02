@@ -768,14 +768,14 @@ def export_supplier_ledger_pdf(
         title=f"Supplier Ledger - {supplier.name}",
         author="Powered by bizOrbit by Pegasus Solutions",
     )
-    navy = colors.HexColor("#17324D")
-    blue = colors.HexColor("#2563EB")
-    teal = colors.HexColor("#0891B2")
-    pale = colors.HexColor("#F3F8FC")
-    stripe = colors.HexColor("#F7FAFD")
-    ink = colors.HexColor("#173C59")
+    navy = colors.HexColor("#075B48")
+    blue = colors.HexColor("#0F8262")
+    teal = colors.HexColor("#08795F")
+    pale = colors.HexColor("#F2F9F5")
+    stripe = colors.HexColor("#F6FAF7")
+    ink = colors.HexColor("#1F3A32")
     muted = colors.HexColor("#64748B")
-    border = colors.HexColor("#DCE7F0")
+    border = colors.HexColor("#D7E8DF")
     styles = getSampleStyleSheet()
 
     title_style = ParagraphStyle(
@@ -802,7 +802,7 @@ def export_supplier_ledger_pdf(
         parent=styles["Normal"],
         fontSize=8.5,
         leading=11,
-        textColor=colors.HexColor("#EAF3FA"),
+        textColor=colors.HexColor("#F1F8F3"),
         splitLongWords=True,
     )
     meta_label_style = ParagraphStyle(

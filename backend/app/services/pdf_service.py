@@ -72,13 +72,13 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         bottomMargin=14 * mm,
     )
     w = doc.width
-    brand = colors.HexColor("#009be5")
-    brand_dark = colors.HexColor("#146e98")
+    brand = colors.HexColor("#0F8262")
+    brand_dark = colors.HexColor("#08795F")
     text = colors.HexColor("#2f3b48")
     muted = colors.HexColor("#5b6572")
     border = colors.HexColor("#d8e0e8")
-    header_bg = colors.HexColor("#eef7fc")
-    summary_bg = colors.HexColor("#eef2f8")
+    header_bg = colors.HexColor("#EEF8F3")
+    summary_bg = colors.HexColor("#F0F5F2")
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         "Title",
@@ -692,7 +692,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "BACKGROUND",
             (0, 0),
             (-1, 0),
-            colors.HexColor("#eef7fc")
+            header_bg
         ),
         (
             "TEXTCOLOR",

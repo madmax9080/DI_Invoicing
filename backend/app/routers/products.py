@@ -149,7 +149,7 @@ def download_stock_position_pdf(
         fontName="Helvetica-Bold",
         fontSize=16,
         leading=20,
-        textColor=colors.HexColor("#146e98"),
+        textColor=colors.HexColor("#08795f"),
         alignment=TA_LEFT,
         spaceAfter=2 * mm,
     )
@@ -220,9 +220,9 @@ def download_stock_position_pdf(
             hAlign="LEFT",
         )
         table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#146e98")),
-            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#dce8f1")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f7fbfe")]),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#08795f")),
+            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#d7e8df")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5faf7")]),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("ALIGN", (4, 1), (-1, -1), "RIGHT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 6),
