@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from io import BytesIO
 from typing import List, Optional
@@ -21,6 +21,7 @@ from app.database import get_db
 from app.dependencies.auth_dependency import get_current_user
 
 router = APIRouter(prefix="/products", tags=["products"])
+REPORT_TIMEZONE = timezone(timedelta(hours=5))
 
 def get_owned_client(db: Session, client_id: int, user_id: int):
     client = db.query(models.Client).filter(
@@ -130,7 +131,7 @@ def download_stock_position_pdf(
         else:
             totals["consumed"] += abs(quantity)
 
-    generated_on = date.today()
+    generated_on = datetime.now(timezone.utc).astimezone(REPORT_TIMEZONE).date()
     buffer = BytesIO()
     document = SimpleDocTemplate(
         buffer,
