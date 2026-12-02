@@ -433,8 +433,14 @@ function renderPurchaseHistory(receipts) {
             <td>${receipt.items.map(item => `${escapeHtml(item.product_name)}: ${formatNumber(item.quantity)} ${escapeHtml(item.uom)}`).join("<br>")}</td>
             <td class="text-end">${formatMoney(total)}</td>
             <td class="text-end text-nowrap">
-                <button class="btn btn-sm btn-outline-primary me-1" type="button" data-edit-purchase="${Number(receipt.id)}" aria-label="Edit purchase receipt" title="Edit receipt">Edit</button>
-                <button class="btn btn-sm btn-outline-danger" type="button" data-delete-purchase="${Number(receipt.id)}" aria-label="Delete purchase receipt" title="Delete receipt">Delete</button>
+                <div class="d-inline-flex align-items-center gap-1">
+                    <button class="btn btn-sm btn-donezo-secondary compact-table-action" type="button" data-edit-purchase="${Number(receipt.id)}" aria-label="Edit purchase receipt" title="Edit receipt">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </button>
+                    <button class="btn btn-sm btn-donezo-secondary compact-table-action" type="button" data-delete-purchase="${Number(receipt.id)}" aria-label="Delete purchase receipt" title="Delete receipt">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
+                </div>
             </td>
         </tr>`;
     }).join(""));
@@ -452,7 +458,9 @@ function renderBOMHistory() {
                 ${bom.components.map(component =>
         `${formatNumber(component.quantity_per_unit)} ${escapeHtml(component.component_uom)} ${escapeHtml(component.component_product_name)}`
     ).join("<br>")}
-                <button class="btn btn-sm btn-outline-primary mt-2" type="button" data-edit-bom="${bom.finished_product_id}">Edit recipe</button>
+                <button class="btn btn-sm btn-donezo-secondary compact-table-action mt-2" type="button" data-edit-bom="${bom.finished_product_id}" aria-label="Edit recipe" title="Edit recipe">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
             </td>
         </tr>
     `).join(""));
@@ -471,8 +479,10 @@ function renderProductionHistory(orders) {
             <td>${order.components.map(component =>
         `${formatNumber(component.quantity_consumed)} ${escapeHtml(component.uom)} ${escapeHtml(component.product_name)}`
     ).join("<br>")}</td>
-            <td class="text-end">
-                <button class="btn btn-sm btn-outline-danger" type="button" data-delete-production="${Number(order.id)}" aria-label="Delete production order" title="Delete production order">Delete</button>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-donezo-secondary compact-table-action" type="button" data-delete-production="${Number(order.id)}" aria-label="Delete production order" title="Delete production order">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
             </td>
         </tr>
     `).join(""));

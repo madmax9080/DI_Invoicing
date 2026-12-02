@@ -155,11 +155,11 @@ function renderProducts() {
             <td class="text-end">${formatNumber(product.stock_quantity)}</td>
             <td>
                 <div class="d-flex gap-1">
-                    <button class="btn btn-sm btn-outline-primary edit-product-btn" data-id="${product.id}" type="button" title="Edit product and stock">
-                        <i class="bi bi-pencil"></i>
+                    <button class="btn btn-sm btn-donezo-secondary compact-table-action edit-product-btn" data-id="${product.id}" type="button" aria-label="Edit product and stock" title="Edit product and stock">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-danger delete-product-btn" data-id="${product.id}" type="button" title="Delete product">
-                        <i class="bi bi-trash"></i>
+                    <button class="btn btn-sm btn-donezo-secondary compact-table-action delete-product-btn" data-id="${product.id}" type="button" aria-label="Delete product" title="Delete product">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
             </td>

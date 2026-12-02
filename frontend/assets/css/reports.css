@@ -114,6 +114,20 @@
     font-size: 0.68rem;
 }
 
+.btn.compact-table-action {
+    display: inline-flex;
+    width: 25px;
+    height: 25px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.btn.compact-table-action i {
+    font-size: 0.68rem;
+}
+
 .save-btn {
     border: none;
     border-radius: 999px;
