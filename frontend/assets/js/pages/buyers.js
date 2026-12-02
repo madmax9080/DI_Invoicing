@@ -167,27 +167,25 @@ function renderBuyersTable() {
                             class="
                                 btn
                                 btn-sm
-                                btn-light
-                                border
+                                btn-donezo-secondary
                                 edit-buyer-btn
                             "
                             data-id="${buyer.id}"
                             title="Edit Buyer"
                         >
-                            <i class="bi bi-pencil-square text-primary"></i>
+                            <i class="bi bi-pencil-square"></i>
                         </button>
                         <button
                             class="
                                 btn
                                 btn-sm
-                                btn-light
-                                border
+                                btn-donezo-secondary
                                 delete-buyer-btn
                             "
                             data-id="${buyer.id}"
                             title="Delete Buyer"
                         >
-                            <i class="bi bi-trash text-danger"></i>
+                            <i class="bi bi-trash"></i>
                         </button>
                     </div>
                 </td>

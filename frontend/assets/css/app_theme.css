@@ -159,6 +159,7 @@
 
 .main #appContent .edit-item i,
 .main #appContent .edit-draft i,
+.main #appContent .edit-buyer-btn i,
 .main #appContent .ledger-receipt-edit i,
 .main #appContent .edit-product-btn i,
 .main #appContent [data-edit-purchase] i,
@@ -169,6 +170,7 @@
 
 .main #appContent .remove-item i,
 .main #appContent .delete-draft i,
+.main #appContent .delete-buyer-btn i,
 .main #appContent .ledger-receipt-delete i,
 .main #appContent .delete-product-btn i,
 .main #appContent [data-delete-purchase] i,

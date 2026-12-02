@@ -360,14 +360,14 @@ function renderRow(inv, item, index) {
         ["failed", "invalid", "validation_failed", "pending", "cancelled"]
         .includes(inv.status);
     const actionBtn = inv.status === "posted"
-        ? `<button class="btn btn-outline-warning btn-sm cancel-btn"
+        ? `<button class="btn btn-sm btn-donezo-secondary cancel-btn"
                 data-id="${inv.id}"
                 title="Cancel invoice"
                 aria-label="Cancel invoice">
                 <i class="bi bi-x-circle"></i>
            </button>`
         : canDelete
-        ? `<button class="btn btn-outline-danger btn-sm delete-btn"
+        ? `<button class="btn btn-sm btn-donezo-secondary delete-btn"
                 data-id="${inv.id}"
                 title="Delete invoice"
                 aria-label="Delete invoice">
@@ -375,7 +375,7 @@ function renderRow(inv, item, index) {
            </button>`
         : "-";
     const downloadBtn = 
-        `<button class="btn btn-outline-danger btn-sm download-pdf"
+        `<button class="btn btn-sm btn-donezo-secondary download-pdf"
             data-id="${inv.id}"
             data-name="${inv.buyerBusinessName}">
             <i class="bi bi-file-pdf"></i>
