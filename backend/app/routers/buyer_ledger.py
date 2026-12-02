@@ -967,7 +967,7 @@ def export_buyer_ledger_pdf(
         topMargin=13 * mm,
         bottomMargin=18 * mm,
         title=f"Buyer Ledger - {buyer.name}",
-        author="DI Invoicing",
+        author="Powered by bizOrbit by Pegasus Solutions",
     )
     navy = colors.HexColor("#146E98")
     blue = colors.HexColor("#009BE5")
@@ -1312,7 +1312,7 @@ def export_buyer_ledger_pdf(
         canvas.drawString(
             document.leftMargin,
             8 * mm,
-            f"DI Invoicing  |  Generated {generated_at}",
+            f"Powered by bizOrbit by Pegasus Solutions  |  Generated {generated_at}",
         )
         canvas.drawRightString(
             page_width - document.rightMargin,

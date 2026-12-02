@@ -100,6 +100,20 @@
     font-size: 0.75rem;
 }
 
+.buyer-ledger-page .supplier-payment-action {
+    display: inline-flex;
+    width: 25px;
+    height: 25px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.buyer-ledger-page .supplier-payment-action i {
+    font-size: 0.68rem;
+}
+
 .save-btn {
     border: none;
     border-radius: 999px;
@@ -516,6 +530,8 @@
 
     .buyer-ledger-page .buyer-ledger-actions {
         gap: 5px;
+        flex-wrap: wrap;
+        justify-content: flex-start;
     }
 
     .buyer-ledger-page .buyer-ledger-actions > button {
@@ -533,6 +549,7 @@
 @media (max-width: 360px) {
     .buyer-ledger-page .buyer-ledger-actions {
         gap: 3px;
+        flex-wrap: wrap;
     }
 
     .buyer-ledger-page .buyer-ledger-actions > button {

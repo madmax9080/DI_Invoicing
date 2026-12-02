@@ -17,6 +17,8 @@ export function destroySupplierLedger() {
     [
         "#supplierAddBtn",
         "#supplierPaymentBtn",
+        "#supplierLedgerExportBtn",
+        "#supplierLedgerPdfExportBtn",
         "#supplierLedgerApplyBtn",
         "#supplierOpeningBalanceBtn",
         "#supplierForm",
@@ -45,6 +47,12 @@ export function destroySupplierLedger() {
 function bindEvents() {
     $("#supplierAddBtn").off(EVENTS_NS).on(`click${EVENTS_NS}`, openSupplierForm);
     $("#supplierPaymentBtn").off(EVENTS_NS).on(`click${EVENTS_NS}`, openPaymentForm);
+    $("#supplierLedgerExportBtn")
+        .off(EVENTS_NS)
+        .on(`click${EVENTS_NS}`, () => exportSupplierLedger("excel"));
+    $("#supplierLedgerPdfExportBtn")
+        .off(EVENTS_NS)
+        .on(`click${EVENTS_NS}`, () => exportSupplierLedger("pdf"));
     $("#supplierLedgerApplyBtn").off(EVENTS_NS).on(`click${EVENTS_NS}`, loadSupplierLedger);
     $("#supplierOpeningBalanceBtn").off(EVENTS_NS).on(`click${EVENTS_NS}`, openOpeningBalanceForm);
     $("#supplierForm").off(EVENTS_NS).on(`submit${EVENTS_NS}`, saveSupplier);
@@ -63,6 +71,7 @@ function invalidateLedger() {
     currentLedger = null;
     const hasSupplier = Boolean($("#supplierLedgerSelect").val());
     $("#supplierPaymentBtn, #supplierOpeningBalanceBtn").prop("disabled", !hasSupplier);
+    $("#supplierLedgerExportBtn, #supplierLedgerPdfExportBtn").prop("disabled", true);
     $("#supplierLedgerOpeningBalance, #supplierLedgerClosingBalance").text("Rs. 0.00");
     $("#supplierLedgerTotals").prop("hidden", true);
     $("#supplierLedgerTableBody").html(
@@ -124,6 +133,28 @@ async function loadSupplierLedger() {
     $("#supplierLedgerStatus").text(
         `${result.supplier.name}: ${result.transactions.length} transaction${result.transactions.length === 1 ? "" : "s"}.`
     );
+    $("#supplierLedgerExportBtn, #supplierLedgerPdfExportBtn").prop("disabled", false);
+}
+
+async function exportSupplierLedger(format) {
+    const ledger = currentLedger;
+    if (!ledger) return;
+    const params = new URLSearchParams();
+    if (ledger.fromDate) params.set("from_date", ledger.fromDate);
+    if (ledger.toDate) params.set("to_date", ledger.toDate);
+    const query = params.toString();
+    const extension = format === "pdf" ? "pdf" : "xlsx";
+    try {
+        const blob = await apiFetch(
+            `/supplier-ledger/${ledger.supplierId}/export/${format}${query ? `?${query}` : ""}`,
+            { responseType: "blob" }
+        );
+        downloadFile(blob, `Supplier_Ledger_${ledger.supplierId}.${extension}`);
+    } catch (error) {
+        $("#supplierLedgerStatus").text(
+            error.message || `Could not export the supplier ledger as ${format.toUpperCase()}.`
+        );
+    }
 }
 
 function openSupplierForm() {
@@ -324,7 +355,7 @@ function renderLedgerRows(transactions) {
             buttonGroup.append(
                 $("<button>", {
                     type: "button",
-                    class: "btn btn-sm btn-donezo-secondary",
+                    class: "btn btn-sm btn-donezo-secondary supplier-payment-action",
                     title: "Edit payment",
                     "aria-label": "Edit payment",
                     "data-edit-supplier-payment": ""
@@ -332,7 +363,7 @@ function renderLedgerRows(transactions) {
                     .data("transaction", transaction),
                 $("<button>", {
                     type: "button",
-                    class: "btn btn-sm btn-donezo-secondary",
+                    class: "btn btn-sm btn-donezo-secondary supplier-payment-action",
                     title: "Delete payment",
                     "aria-label": "Delete payment",
                     "data-delete-supplier-payment": transaction.payment_id
@@ -381,4 +412,15 @@ function localDateString(value) {
     const month = String(value.getMonth() + 1).padStart(2, "0");
     const day = String(value.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
+}
+
+function downloadFile(blob, filename) {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
