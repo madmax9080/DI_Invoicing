@@ -66,10 +66,7 @@ async function downloadStockPositionPdf() {
             "/products/stock-position/pdf",
             { responseType: "blob" }
         );
-        downloadFile(
-            blob,
-            `Stock_Position_${new Date().toISOString().slice(0, 10)}.pdf`
-        );
+        downloadFile(blob, "stock_position.pdf");
     } catch (error) {
         console.error("Stock position PDF download failed:", error);
     } finally {
