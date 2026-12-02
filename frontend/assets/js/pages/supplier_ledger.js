@@ -66,7 +66,7 @@ function invalidateLedger() {
     $("#supplierLedgerOpeningBalance, #supplierLedgerClosingBalance").text("Rs. 0.00");
     $("#supplierLedgerTotals").prop("hidden", true);
     $("#supplierLedgerTableBody").html(
-        '<tr><td colspan="8" class="text-center text-muted py-4">Load a supplier ledger to view transactions.</td></tr>'
+        '<tr><td colspan="7" class="text-center text-muted py-4">Load a supplier ledger to view transactions.</td></tr>'
     );
 }
 
@@ -294,7 +294,7 @@ function renderLedgerRows(transactions) {
     if (!transactions.length) {
         body.append(`
             <tr>
-                <td colspan="8" class="text-center text-muted py-4">
+                <td colspan="7" class="text-center text-muted py-4">
                     No transactions found for this supplier and date range.
                 </td>
             </tr>
@@ -307,7 +307,6 @@ function renderLedgerRows(transactions) {
         [
             transaction.date,
             transaction.transaction_type,
-            transaction.purchase_id ? transaction.reference || "—" : "—",
             getDescription(transaction)
         ].forEach(value => row.append($("<td>").text(value)));
         row.append($("<td>", { class: "text-end" }).text(
