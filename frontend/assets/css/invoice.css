@@ -34,6 +34,65 @@
   box-shadow: 0 0 0 3px rgba(0, 155, 229, 0.14);
 }
 
+.invoice-create-page .invoice-autocomplete {
+  position: relative;
+}
+
+.invoice-create-page .invoice-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #dce8f1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.invoice-create-page .invoice-suggestion-option {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #26445c;
+  text-align: left;
+  cursor: pointer;
+}
+
+.invoice-create-page .invoice-suggestion-option:hover,
+.invoice-create-page .invoice-suggestion-option.is-active {
+  background: #eef6fb;
+}
+
+.invoice-create-page .invoice-suggestion-option:focus-visible {
+  outline: 2px solid #69bce5;
+  outline-offset: -2px;
+}
+
+.invoice-create-page .invoice-suggestion-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.invoice-create-page .invoice-suggestion-detail,
+.invoice-create-page .invoice-suggestion-empty {
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.invoice-create-page .invoice-suggestion-empty {
+  padding: 9px 10px;
+}
+
 .invoice-hero {
   padding: 12px 16px;
 }

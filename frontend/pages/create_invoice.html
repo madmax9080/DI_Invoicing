@@ -71,7 +71,12 @@
         <div class="row g-3">
           <div class="col-md-6">
             <label for="buyerNTNCNIC">NTN/CNIC</label>
-            <input type="text" id="buyerNTNCNIC" class="form-control" placeholder="7 digit NTN or 13 digit CNIC">
+            <div class="invoice-autocomplete">
+              <input type="text" id="buyerNTNCNIC" class="form-control" placeholder="7 digit NTN or 13 digit CNIC"
+                     autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+                     aria-controls="buyerNtnSuggestions" aria-expanded="false">
+              <div id="buyerNtnSuggestions" class="invoice-suggestions d-none" role="listbox" aria-label="Saved buyer suggestions"></div>
+            </div>
           </div>
           <div class="col-md-6">
             <label for="buyerSTRN">STRN</label>
@@ -120,8 +125,12 @@
       <div class="row g-3 mt-1 mb-2">
         <div class="col-md-3">
           <label for="productDescription">Product Description</label>
-          <input type="text" id="productDescription" class="form-control" list="savedProductOptions" autocomplete="off">
-          <datalist id="savedProductOptions"></datalist>
+          <div class="invoice-autocomplete">
+            <input type="text" id="productDescription" class="form-control" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+                   aria-controls="productDescriptionSuggestions" aria-expanded="false">
+            <div id="productDescriptionSuggestions" class="invoice-suggestions d-none" role="listbox" aria-label="Saved product suggestions"></div>
+          </div>
           <small id="productStockHint" class="text-muted"></small>
         </div>
         <div class="col-md-3">

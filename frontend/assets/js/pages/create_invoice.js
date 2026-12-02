@@ -18,6 +18,11 @@ let currentItems = [];
 let editingIndex = null;
 let currentClient = null;
 let productCatalog = [];
+let productSuggestions = [];
+let buyerSuggestions = [];
+let buyerSuggestionTimer = null;
+let buyerSuggestionRequestId = 0;
+const activeSuggestionIndices = { product: -1, buyer: -1 };
 let selectedProductId = null;
 let initialized = false;
 const EVENTS_NS = ".createInvoice";
@@ -33,15 +38,216 @@ async function loadProductCatalog() {
     try {
         productCatalog = (await apiFetch("/products/"))
             .filter(product => product.product_type === "finished_good");
-        $("#savedProductOptions").empty();
-        productCatalog.forEach(product => {
-            $("#savedProductOptions").append(
-                new Option(product.name)
-            );
-        });
     } catch (error) {
         console.error("Product catalog load failed:", error);
     }
+}
+
+function getSuggestionConfig(type) {
+    return type === "buyer"
+        ? {
+            input: "#buyerNTNCNIC",
+            list: "#buyerNtnSuggestions",
+            suggestions: buyerSuggestions
+        }
+        : {
+            input: "#productDescription",
+            list: "#productDescriptionSuggestions",
+            suggestions: productSuggestions
+        };
+}
+
+function showSuggestionList(type, content) {
+    const config = getSuggestionConfig(type);
+    $(config.list)
+        .html(content)
+        .removeClass("d-none");
+    $(config.input)
+        .attr("aria-expanded", "true")
+        .removeAttr("aria-activedescendant");
+    activeSuggestionIndices[type] = -1;
+}
+
+function hideSuggestionList(type) {
+    const config = getSuggestionConfig(type);
+    $(config.list).addClass("d-none").empty();
+    $(config.input)
+        .attr("aria-expanded", "false")
+        .removeAttr("aria-activedescendant");
+    activeSuggestionIndices[type] = -1;
+}
+
+function renderProductSuggestions(value) {
+    const query = String(value || "").trim().toLowerCase();
+    if (!query) {
+        productSuggestions = [];
+        hideSuggestionList("product");
+        return;
+    }
+
+    productSuggestions = productCatalog
+        .filter(product => String(product.name || "").toLowerCase().includes(query))
+        .slice(0, 8);
+    if (!productSuggestions.length) {
+        showSuggestionList(
+            "product",
+            '<div class="invoice-suggestion-empty">No saved products match this description.</div>'
+        );
+        return;
+    }
+
+    showSuggestionList("product", productSuggestions.map((product, index) => {
+        const details = [
+            product.hs_code ? `HS ${product.hs_code}` : "",
+            `Available: ${formatAvailableStock(product.stock_quantity)} ${product.uom || ""}`.trim()
+        ].filter(Boolean).join(" | ");
+        return `
+            <button id="product-suggestion-${index}" class="invoice-suggestion-option" type="button"
+                    role="option" tabindex="-1" aria-selected="false" data-suggestion-kind="product"
+                    data-suggestion-index="${index}">
+                <span class="invoice-suggestion-title">${escapeHtml(product.name)}</span>
+                <span class="invoice-suggestion-detail">${escapeHtml(details)}</span>
+            </button>`;
+    }).join(""));
+}
+
+function renderBuyerSuggestions() {
+    if (!buyerSuggestions.length) {
+        showSuggestionList(
+            "buyer",
+            '<div class="invoice-suggestion-empty">No matching saved buyers.</div>'
+        );
+        return;
+    }
+
+    showSuggestionList("buyer", buyerSuggestions.map((buyer, index) => `
+        <button id="buyer-suggestion-${index}" class="invoice-suggestion-option" type="button"
+                role="option" tabindex="-1" aria-selected="false" data-suggestion-kind="buyer"
+                data-suggestion-index="${index}">
+            <span class="invoice-suggestion-title">${escapeHtml(buyer.ntn_cnic || "No NTN/CNIC")}</span>
+            <span class="invoice-suggestion-detail">${escapeHtml(buyer.name || "Unnamed buyer")}${buyer.province ? ` - ${escapeHtml(buyer.province)}` : ""}</span>
+        </button>
+    `).join(""));
+}
+
+function cancelBuyerSuggestionSearch() {
+    if (buyerSuggestionTimer) {
+        clearTimeout(buyerSuggestionTimer);
+        buyerSuggestionTimer = null;
+    }
+    buyerSuggestionRequestId += 1;
+}
+
+function handleBuyerSuggestionInput() {
+    const query = String($(this).val() || "").trim();
+    if (buyerSuggestionTimer) {
+        clearTimeout(buyerSuggestionTimer);
+        buyerSuggestionTimer = null;
+    }
+    buyerSuggestions = [];
+    const requestId = ++buyerSuggestionRequestId;
+    if (query.length < 2) {
+        hideSuggestionList("buyer");
+        return;
+    }
+
+    showSuggestionList(
+        "buyer",
+        '<div class="invoice-suggestion-empty">Searching saved buyers...</div>'
+    );
+    buyerSuggestionTimer = setTimeout(async () => {
+        try {
+            const result = await BuyerService.getBuyers({
+                limit: 8,
+                search: query
+            });
+            if (
+                requestId !== buyerSuggestionRequestId
+                || String($("#buyerNTNCNIC").val() || "").trim() !== query
+            ) {
+                return;
+            }
+            buyerSuggestions = Array.isArray(result.items) ? result.items : [];
+            renderBuyerSuggestions();
+        } catch (error) {
+            if (requestId === buyerSuggestionRequestId) {
+                hideSuggestionList("buyer");
+                console.error("Buyer suggestions load failed:", error);
+            }
+        } finally {
+            if (requestId === buyerSuggestionRequestId) {
+                buyerSuggestionTimer = null;
+            }
+        }
+    }, 220);
+}
+
+function updateActiveSuggestion(type, index) {
+    const config = getSuggestionConfig(type);
+    if (!config.suggestions.length) return;
+    const nextIndex = (index + config.suggestions.length) % config.suggestions.length;
+    activeSuggestionIndices[type] = nextIndex;
+    $(config.list)
+        .find(".invoice-suggestion-option")
+        .removeClass("is-active")
+        .attr("aria-selected", "false");
+    const optionId = `${type}-suggestion-${nextIndex}`;
+    $(`#${optionId}`)
+        .addClass("is-active")
+        .attr("aria-selected", "true");
+    $(config.input).attr("aria-activedescendant", optionId);
+}
+
+function handleSuggestionKeydown(type, event) {
+    const config = getSuggestionConfig(type);
+    const isOpen = !$(config.list).hasClass("d-none");
+    if (event.key === "Escape" && isOpen) {
+        event.preventDefault();
+        hideSuggestionList(type);
+    } else if (
+        isOpen
+        && (event.key === "ArrowDown" || event.key === "ArrowUp")
+        && config.suggestions.length
+    ) {
+        event.preventDefault();
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const currentIndex = activeSuggestionIndices[type];
+        const nextIndex = currentIndex < 0
+            ? (direction > 0 ? 0 : config.suggestions.length - 1)
+            : currentIndex + direction;
+        updateActiveSuggestion(type, nextIndex);
+    } else if (
+        isOpen
+        && event.key === "Enter"
+        && activeSuggestionIndices[type] >= 0
+    ) {
+        event.preventDefault();
+        selectSuggestion(type, activeSuggestionIndices[type]);
+    }
+}
+
+function selectSuggestion(type, index) {
+    if (type === "product") {
+        const product = productSuggestions[index];
+        if (!product) return;
+        $("#productDescription")
+            .val(product.name)
+            .trigger("change");
+        hideSuggestionList("product");
+        return;
+    }
+
+    const buyer = buyerSuggestions[index];
+    if (!buyer) return;
+    if (buyerSuggestionTimer) {
+        clearTimeout(buyerSuggestionTimer);
+        buyerSuggestionTimer = null;
+    }
+    buyerSuggestionRequestId += 1;
+    $("#buyerNTNCNIC").val(buyer.ntn_cnic || "");
+    applyBuyerDetails(buyer);
+    $("#buyerNTNCNIC").trigger("change");
+    hideSuggestionList("buyer");
 }
 
 async function handleProductDescriptionInput() {
@@ -488,6 +694,7 @@ function clearItemInputs() {
     TEXT_FIELDS.forEach(sel => {
         $(sel).val("");
     });
+    hideSuggestionList("product");
     selectedProductId = null;
     $("#productStockHint").text("");
     SELECT_FIELDS.forEach(sel => {
@@ -508,6 +715,9 @@ function resetInvoiceForm() {
     selectedProductId = null;
     $("#internalInvoiceNo").val("");
     $("#invoiceRefNo").val("");
+    cancelBuyerSuggestionSearch();
+    buyerSuggestions = [];
+    hideSuggestionList("buyer");
     $("#buyerNTNCNIC").val("");
     $("#buyerSTRN").val("");
     $("#buyerBusinessName").val("");
@@ -669,53 +879,36 @@ function bindItemTableHandlers() {
     });
 }
 
+function applyBuyerDetails(buyer) {
+    $("#buyerBusinessName").val(buyer.name || "");
+    $("#buyerSTRN").val(buyer.strn || "");
+    const provinceOption = $("#buyerProvince option")
+        .filter(function () {
+            return (
+                $(this).text().trim().toLowerCase()
+                === String(buyer.province || "").trim().toLowerCase()
+            );
+        })
+        .first();
+    if (provinceOption.length) {
+        $("#buyerProvince").val(provinceOption.val()).trigger("change");
+    }
+    $("#buyerAddress").val(buyer.address || "");
+    $("#buyerRegistrationType").val(buyer.buyer_registration_type || "");
+}
+
 async function loadBuyerByNTN(ntn) {
     try {
         if (!ntn?.trim()) {
             return;
         }
-        const buyer =
-            await BuyerService.getBuyerByNTN(
-                ntn.trim()
-            );
-        if (!buyer) {
-            return;
+        const buyer = await BuyerService.getBuyerByNTN(ntn.trim());
+        if (buyer) {
+            applyBuyerDetails(buyer);
         }
-        $("#buyerBusinessName").val(
-            buyer.name || ""
-        );
-        $("#buyerSTRN").val(
-            buyer.strn || ""
-        );
-        const provinceOption =
-        $("#buyerProvince option")
-            .filter(function () {
-                return (
-                    $(this).text().trim().toLowerCase()
-                    ===
-                    String(buyer.province || "")
-                        .trim()
-                        .toLowerCase()
-                );
-            })
-            .first();
-        if (provinceOption.length) {
-            $("#buyerProvince")
-                .val(provinceOption.val())
-                .trigger("change");
-        }
-        $("#buyerAddress").val(
-            buyer.address || ""
-        );
-        $("#buyerRegistrationType").val(
-            buyer.buyer_registration_type || ""
-        );
     } catch (error) {
         if (error.status !== 404) {
-            console.error(
-                "Buyer lookup failed:",
-                error
-            );
+            console.error("Buyer lookup failed:", error);
         }
     }
 }
@@ -1001,7 +1194,7 @@ export async function initCreateInvoice() {
     bindStaticEvents();
     syncInvoiceMeta();
     $("#invoiceDate, #buyerNTNCNIC, #buyerBusinessName, #buyerRegistrationType")
-        .off(EVENTS_NS)
+        .off(`change${EVENTS_NS} keyup${EVENTS_NS}`)
         .on(
             `change${EVENTS_NS} keyup${EVENTS_NS}`,
             syncInvoiceMeta
@@ -1021,6 +1214,9 @@ function bindStaticEvents() {
         `blur${EVENTS_NS}`,
         "#buyerNTNCNIC",
         async function () {
+            cancelBuyerSuggestionSearch();
+            buyerSuggestions = [];
+            hideSuggestionList("buyer");
             const ntn = $(this)
                 .val()
                 .trim();
@@ -1031,12 +1227,36 @@ function bindStaticEvents() {
             await handleBuyerValidation.call(this);
         }
     );
+    $(document)
+        .off(`pointerdown${EVENTS_NS}`, ".invoice-suggestion-option")
+        .on(`pointerdown${EVENTS_NS}`, ".invoice-suggestion-option", function (event) {
+            event.preventDefault();
+            const type = this.dataset.suggestionKind;
+            const index = Number(this.dataset.suggestionIndex);
+            if (type === "product" || type === "buyer") {
+                selectSuggestion(type, index);
+            }
+        });
+    $("#buyerNTNCNIC")
+        .off(EVENTS_NS)
+        .on(`input${EVENTS_NS}`, handleBuyerSuggestionInput)
+        .on(`focus${EVENTS_NS}`, handleBuyerSuggestionInput)
+        .on(`keydown${EVENTS_NS}`, event => handleSuggestionKeydown("buyer", event));
     $("#hsCode")
         .off(`change${EVENTS_NS}`)
         .on(`change${EVENTS_NS}`, handleHSCodeChange);
     $("#productDescription")
         .off(EVENTS_NS)
-        .on(`input${EVENTS_NS} change${EVENTS_NS}`, handleProductDescriptionInput);
+        .on(`input${EVENTS_NS}`, function () {
+            renderProductSuggestions($(this).val());
+            handleProductDescriptionInput.call(this);
+        })
+        .on(`change${EVENTS_NS}`, handleProductDescriptionInput)
+        .on(`focus${EVENTS_NS}`, function () {
+            renderProductSuggestions($(this).val());
+        })
+        .on(`keydown${EVENTS_NS}`, event => handleSuggestionKeydown("product", event))
+        .on(`blur${EVENTS_NS}`, () => hideSuggestionList("product"));
     $("#saleType")
         .off(`change${EVENTS_NS}`)
         .on(`change${EVENTS_NS}`, handleSaleTypeChange);
@@ -1088,6 +1308,11 @@ function initSelect2() {
 export function destroyCreateInvoice() {
     $(document).off(EVENTS_NS);
     $("#itemsTable").off(EVENTS_NS);
+    cancelBuyerSuggestionSearch();
+    productSuggestions = [];
+    buyerSuggestions = [];
+    hideSuggestionList("product");
+    hideSuggestionList("buyer");
     [
         "#buyerNTNCNIC",
         "#productDescription",
