@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pydantic import BaseModel, Field
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -784,6 +784,7 @@ def export_supplier_ledger_pdf(
         fontName="Helvetica-Bold",
         fontSize=17,
         leading=20,
+        alignment=TA_LEFT,
         textColor=colors.white,
         spaceAfter=2,
     )
