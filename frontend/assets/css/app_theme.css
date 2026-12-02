@@ -225,14 +225,33 @@
 }
 
 .inventory-page .inventory-tabs .nav-link {
-    border-radius: 10px;
+    border: 1px solid #dce8f1;
+    border-radius: 999px;
+    padding: 7px 16px;
+    background: #fff;
     color: #3e5a70;
     font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 115, 173, 0.08);
+    transition: box-shadow 0.16s ease, transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.inventory-page .inventory-tabs .nav-link:hover {
+    border-color: #b7d6e8;
+    background: #f7fbfe;
+    color: var(--app-primary);
+    transform: translateY(-1px);
 }
 
 .inventory-page .inventory-tabs .nav-link.active {
+    border-color: transparent;
     background: linear-gradient(135deg, var(--app-primary), var(--app-primary-bright));
     color: #fff;
+    box-shadow: 0 10px 20px rgba(0, 155, 229, 0.2);
+}
+
+.inventory-page .inventory-tabs .nav-link:focus-visible {
+    outline: 3px solid rgba(0, 155, 229, 0.25);
+    outline-offset: 2px;
 }
 
 .inventory-pane {
