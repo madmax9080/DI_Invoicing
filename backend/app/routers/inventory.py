@@ -1,16 +1,12 @@
 from decimal import Decimal, ROUND_CEILING
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-
 from app import models, schemas
 from app.database import get_db
 from app.dependencies.auth_dependency import get_current_user
 
-
 router = APIRouter(prefix="/inventory", tags=["inventory"])
-
 
 def _owned_client(db: Session, client_id: int, user_id: int) -> models.Client:
     client = db.query(models.Client).filter(
@@ -20,7 +16,6 @@ def _owned_client(db: Session, client_id: int, user_id: int) -> models.Client:
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     return client
-
 
 def _get_products(
     db: Session,
@@ -44,7 +39,6 @@ def _get_products(
         )
     return by_id
 
-
 def _resolve_supplier(
     db: Session,
     client_id: int,
@@ -62,7 +56,6 @@ def _resolve_supplier(
                 detail="Supplier not found for this business",
             )
         return supplier
-
     supplier_name = (supplier_name or "").strip()
     if not supplier_name:
         raise HTTPException(status_code=422, detail="Supplier is required")
@@ -76,7 +69,6 @@ def _resolve_supplier(
     db.add(supplier)
     db.flush()
     return supplier
-
 
 def _serialize_bom(db: Session, bom: models.ProductBOM) -> dict:
     product_ids = {
@@ -99,7 +91,6 @@ def _serialize_bom(db: Session, bom: models.ProductBOM) -> dict:
             for component in bom.components
         ],
     }
-
 
 @router.get("/movements")
 def list_movements(
@@ -135,7 +126,6 @@ def list_movements(
         }
         for movement, name, uom in rows
     ]
-
 
 @router.get("/purchases")
 def list_purchases(
