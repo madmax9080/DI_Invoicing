@@ -361,7 +361,6 @@ function renderRow(inv, item, index) {
         .includes(inv.status);
     const actionBtn = inv.status === "posted"
         ? `<button class="btn btn-outline-warning btn-sm cancel-btn"
-                style="border-radius:10px;font-size:12px"
                 data-id="${inv.id}"
                 title="Cancel invoice"
                 aria-label="Cancel invoice">
@@ -369,7 +368,6 @@ function renderRow(inv, item, index) {
            </button>`
         : canDelete
         ? `<button class="btn btn-outline-danger btn-sm delete-btn"
-                style="border-radius:10px;font-size:12px"
                 data-id="${inv.id}"
                 title="Delete invoice"
                 aria-label="Delete invoice">
@@ -377,7 +375,7 @@ function renderRow(inv, item, index) {
            </button>`
         : "-";
     const downloadBtn = 
-        `<button class="btn btn-outline-danger btn-sm download-pdf" style="border-radius:10px;font-size:12px"
+        `<button class="btn btn-outline-danger btn-sm download-pdf"
             data-id="${inv.id}"
             data-name="${inv.buyerBusinessName}">
             <i class="bi bi-file-pdf"></i>

@@ -108,6 +108,56 @@
     background-color: #fff;
 }
 
+.main #appContent button:not(.btn-close):not(.invoice-suggestion-option) {
+    min-height: 30px;
+    height: auto;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.main #appContent .ledger-receipt-action,
+.main #appContent .invoice-item-action,
+.main #appContent .pending-invoice-action,
+.main #appContent .supplier-payment-action,
+.main #appContent .compact-table-action {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+}
+
+.main #appContent .edit-item i,
+.main #appContent .edit-draft i,
+.main #appContent .ledger-receipt-edit i,
+.main #appContent .edit-product-btn i,
+.main #appContent [data-edit-purchase] i,
+.main #appContent [data-edit-bom] i,
+.main #appContent [data-edit-supplier-payment] i {
+    color: #2563eb;
+}
+
+.main #appContent .remove-item i,
+.main #appContent .delete-draft i,
+.main #appContent .ledger-receipt-delete i,
+.main #appContent .delete-product-btn i,
+.main #appContent [data-delete-purchase] i,
+.main #appContent [data-delete-production] i,
+.main #appContent [data-delete-supplier-payment] i,
+.main #appContent .delete-btn i {
+    color: #dc2626;
+}
+
+.main #appContent .download-draft i,
+.main #appContent .download-pdf i,
+.main #appContent #downloadStockPositionBtn i,
+.main #appContent #ledgerPdfExportBtn i,
+.main #appContent #supplierLedgerPdfExportBtn i {
+    color: #dc2626;
+}
+
 .main #appContent .btn-donezo-primary,
 .main #appContent .export-btn,
 .main #appContent .template-btn,
