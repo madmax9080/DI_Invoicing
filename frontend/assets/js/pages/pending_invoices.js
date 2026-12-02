@@ -192,31 +192,41 @@ function renderTable() {
                 <tr>
                     <td>${rowNo++}</td>
                     <td class="text-nowrap">
+                      <div class="d-inline-flex align-items-center gap-1">
                         <button
-                            class="btn btn-outline-primary btn-sm edit-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action edit-draft"
                             data-id="${invoice.id}"
-                            title="Edit">
+                            title="Edit"
+                            aria-label="Edit draft invoice">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button
-                            class="btn btn-outline-success btn-sm submit-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action submit-draft"
                             data-id="${invoice.id}"
-                            title="Submit">
+                            title="Submit"
+                            aria-label="Submit draft invoice">
                             <i class="bi bi-send"></i>
                         </button>
                         <button
-                            class="btn btn-outline-danger btn-sm download-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action download-draft"
                             data-id="${invoice.id}"
                             data-name="${invoice.buyerBusinessName || "draft"}"
-                            title="Download PDF">
-                            <i class="bi bi-file-pdf"></i>
+                            title="Download PDF"
+                            aria-label="Download draft invoice PDF">
+                            <i class="bi bi-file-earmark-pdf"></i>
                         </button>
                         <button
-                            class="btn btn-outline-secondary btn-sm delete-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action delete-draft"
                             data-id="${invoice.id}"
-                            title="Delete">
+                            title="Delete"
+                            aria-label="Delete draft invoice">
                             <i class="bi bi-trash"></i>
                         </button>
+                      </div>
                     </td>
                     <td>${formatDate(invoice.invoiceDate)}</td>
                     <td>${invoice.internal_invoice_no || "-"}</td>
@@ -236,31 +246,41 @@ function renderTable() {
                         ${
                             itemIndex === 0
                                 ? `
+                        <div class="d-inline-flex align-items-center gap-1">
                         <button
-                            class="btn btn-outline-primary btn-sm edit-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action edit-draft"
                             data-id="${invoice.id}"
-                            title="Edit">
+                            title="Edit"
+                            aria-label="Edit draft invoice">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button
-                            class="btn btn-outline-success btn-sm submit-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action submit-draft"
                             data-id="${invoice.id}"
-                            title="Submit">
+                            title="Submit"
+                            aria-label="Submit draft invoice">
                             <i class="bi bi-send"></i>
                         </button>
                         <button
-                            class="btn btn-outline-danger btn-sm download-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action download-draft"
                             data-id="${invoice.id}"
                             data-name="${invoice.buyerBusinessName || "draft"}"
-                            title="Download PDF">
-                            <i class="bi bi-file-pdf"></i>
+                            title="Download PDF"
+                            aria-label="Download draft invoice PDF">
+                            <i class="bi bi-file-earmark-pdf"></i>
                         </button>
                         <button
-                            class="btn btn-outline-secondary btn-sm delete-draft"
+                            type="button"
+                            class="btn btn-sm btn-donezo-secondary pending-invoice-action delete-draft"
                             data-id="${invoice.id}"
-                            title="Delete">
+                            title="Delete"
+                            aria-label="Delete draft invoice">
                             <i class="bi bi-trash"></i>
                         </button>
+                        </div>
                         `
                                 : ""
                         }

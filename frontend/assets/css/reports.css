@@ -88,7 +88,9 @@
     white-space: nowrap;
 }
 
-.buyer-ledger-page .ledger-receipt-action {
+.buyer-ledger-page .ledger-receipt-action,
+.invoice-create-page .invoice-item-action,
+.pending-invoices-page .pending-invoice-action {
     display: inline-flex;
     width: 30px;
     height: 30px;
@@ -98,7 +100,9 @@
     line-height: 1;
 }
 
-.buyer-ledger-page .ledger-receipt-action i {
+.buyer-ledger-page .ledger-receipt-action i,
+.invoice-create-page .invoice-item-action i,
+.pending-invoices-page .pending-invoice-action i {
     font-size: 0.75rem;
 }
 

@@ -574,18 +574,20 @@ function buildItemRow(item, index) {
     return `
         <tr data-index="${index}">
             <td>${index + 1}</td>
-            <td class="text-center">
-                <div class="action-buttons">
+            <td class="text-center text-nowrap">
+                <div class="d-inline-flex align-items-center gap-1">
                     <button
                         type="button"
-                        class="btn btn-outline-primary btn-sm edit-item"
-                        title="Edit">
+                        class="btn btn-sm btn-donezo-secondary invoice-item-action edit-item"
+                        title="Edit item"
+                        aria-label="Edit invoice item">
                         <i class="bi bi-pencil"></i>
                     </button>
                     <button
                         type="button"
-                        class="btn btn-outline-danger btn-sm remove-item"
-                        title="Delete">
+                        class="btn btn-sm btn-donezo-secondary invoice-item-action remove-item"
+                        title="Delete item"
+                        aria-label="Delete invoice item">
                         <i class="bi bi-trash"></i>
                     </button>
                 </div>
