@@ -5,6 +5,7 @@ const EVENTS_NS = ".supplierLedger";
 let suppliers = [];
 let currentLedger = null;
 let editingPaymentId = null;
+let editingPaymentMetadata = null;
 
 export async function initSupplierLedger() {
     bindEvents();
@@ -38,6 +39,7 @@ export function destroySupplierLedger() {
     suppliers = [];
     currentLedger = null;
     editingPaymentId = null;
+    editingPaymentMetadata = null;
 }
 
 function bindEvents() {
@@ -198,9 +200,10 @@ function openPaymentForm() {
         return;
     }
     editingPaymentId = null;
+    editingPaymentMetadata = null;
     $("#supplierPaymentForm")[0].reset();
     $("#supplierPaymentTitle").text("Record supplier payment");
-    $("#supplierPaymentSaveBtn").text("Save Payment");
+    $("#supplierPaymentSaveBtn").html('<i class="bi bi-check2"></i> Save Payment');
     $("#supplierPaymentName").text($("#supplierLedgerSelect option:selected").text());
     $("#supplierPaymentDate").val(localDateString(new Date()));
     bootstrap.Modal.getOrCreateInstance(
@@ -212,13 +215,15 @@ function openPaymentEdit(event) {
     const transaction = $(event.currentTarget).data("transaction");
     if (!transaction) return;
     editingPaymentId = transaction.payment_id;
+    editingPaymentMetadata = {
+        payment_method: transaction.payment_method,
+        reference_number: transaction.reference
+    };
     $("#supplierPaymentTitle").text("Edit supplier payment");
-    $("#supplierPaymentSaveBtn").text("Update Payment");
+    $("#supplierPaymentSaveBtn").html('<i class="bi bi-check2"></i> Update Payment');
     $("#supplierPaymentName").text($("#supplierLedgerSelect option:selected").text());
     $("#supplierPaymentDate").val(transaction.date);
     $("#supplierPaymentAmount").val(Number(transaction.debit).toFixed(2));
-    $("#supplierPaymentMethod").val(transaction.payment_method || "");
-    $("#supplierPaymentReference").val(transaction.reference || "");
     $("#supplierPaymentNotes").val(transaction.notes || "");
     bootstrap.Modal.getOrCreateInstance(
         document.getElementById("supplierPaymentModal")
@@ -244,8 +249,8 @@ async function saveSupplierPayment(event) {
                 body: {
                     paid_date: paidDate,
                     amount,
-                    payment_method: $("#supplierPaymentMethod").val().trim() || null,
-                    reference_number: $("#supplierPaymentReference").val().trim() || null,
+                    payment_method: editingPaymentMetadata?.payment_method || null,
+                    reference_number: editingPaymentMetadata?.reference_number || null,
                     notes: $("#supplierPaymentNotes").val().trim() || null
                 }
             }
@@ -254,6 +259,7 @@ async function saveSupplierPayment(event) {
             document.getElementById("supplierPaymentModal")
         ).hide();
         editingPaymentId = null;
+        editingPaymentMetadata = null;
         await loadSupplierLedger();
         showToast("Supplier payment saved.", "success");
     });
@@ -341,10 +347,7 @@ function renderLedgerRows(transactions) {
 }
 
 function getDescription(transaction) {
-    const parts = [];
-    if (transaction.notes) parts.push(transaction.notes);
-    if (transaction.payment_method) parts.push(`Payment method: ${transaction.payment_method}`);
-    return parts.join(" | ") || "—";
+    return transaction.notes || "—";
 }
 
 async function withDisabledButton(element, action) {
