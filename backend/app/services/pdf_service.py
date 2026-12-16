@@ -134,18 +134,6 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         alignment=TA_LEFT,
         splitLongWords=True,
     )
-    inv_heading_right_style = ParagraphStyle(
-        "InvHeadingRight",
-        parent=block_heading_style,
-        alignment=TA_RIGHT,
-    )
-    inv_text_right_style = ParagraphStyle(
-        "InvTextRight",
-        parent=block_text_style,
-        fontSize=7.8,
-        leading=10.2,
-        alignment=TA_RIGHT,
-    )
     cell_style = ParagraphStyle(
         "Cell",
         parent=styles["Normal"],
@@ -335,6 +323,8 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         f"<b>Date:</b> {data['date']}<br/>"
         f"<b>Sale Type:</b> {data['sale_type']}"
     )
+    panel_width = (w - 6 * mm) / 2
+    panel_content_width = panel_width - 20
     buyer_block = Table(
         [
             [
@@ -353,18 +343,16 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
                 )
             ],
         ],
-        colWidths=[w * 0.60],
+        colWidths=[panel_content_width],
     )
     buyer_block.setStyle(
         TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), header_bg),
-            ("BOX", (0, 0), (-1, -1), 0.6, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 10),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ])
     )
     inv_block = Table(
@@ -372,7 +360,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             [
                 Paragraph(
                     "INVOICE SUMMARY",
-                    inv_heading_right_style
+                    block_heading_style
                 )
             ],
             [
@@ -381,22 +369,20 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             [
                 Paragraph(
                     inv_text,
-                    inv_text_right_style
+                    block_text_style
                 )
             ],
         ],
-        colWidths=[w * 0.34],
+        colWidths=[panel_content_width],
     )
     inv_block.setStyle(
         TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), summary_bg),
-            ("BOX", (0, 0), (-1, -1), 0.6, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 10),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ])
     )
     info = Table(
@@ -408,20 +394,32 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ]
         ],
         colWidths=[
-            w * 0.60,
+            panel_width,
             6 * mm,
-            w * 0.34,
+            panel_width,
         ],
     )
     info.setStyle(
         TableStyle([
+            ("BACKGROUND", (0, 0), (0, 0), header_bg),
+            ("BACKGROUND", (2, 0), (2, 0), header_bg),
+            ("BOX", (0, 0), (0, 0), 0.6, border),
+            ("BOX", (2, 0), (2, 0), 0.6, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (0, 0), "LEFT"),
-            ("ALIGN", (2, 0), (2, 0), "RIGHT"),
+            ("ALIGN", (2, 0), (2, 0), "LEFT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
             ("RIGHTPADDING", (0, 0), (-1, -1), 0),
             ("TOPPADDING", (0, 0), (-1, -1), 0),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ("LEFTPADDING", (0, 0), (0, 0), 10),
+            ("RIGHTPADDING", (0, 0), (0, 0), 10),
+            ("TOPPADDING", (0, 0), (0, 0), 8),
+            ("BOTTOMPADDING", (0, 0), (0, 0), 8),
+            ("LEFTPADDING", (2, 0), (2, 0), 10),
+            ("RIGHTPADDING", (2, 0), (2, 0), 10),
+            ("TOPPADDING", (2, 0), (2, 0), 8),
+            ("BOTTOMPADDING", (2, 0), (2, 0), 8),
         ])
     )
     elements.append(info)
