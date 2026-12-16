@@ -689,7 +689,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         table_data,
         repeatRows=1,
         colWidths=col_widths,
-        hAlign="LEFT",
+        hAlign="CENTER",
     )
     # ---------------------------------------------------------
     # Base table styling
@@ -841,7 +841,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     totals = Table(
         [totals_row],
         colWidths=col_widths,
-        hAlign="LEFT",
+        hAlign="CENTER",
     )
     totals.setStyle(
         TableStyle([
