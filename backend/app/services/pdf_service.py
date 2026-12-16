@@ -349,6 +349,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     buyer_block.setStyle(
         TableStyle([
+            ("LINEBELOW", (0, 0), (-1, 0), 0.7, brand),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -379,6 +380,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     inv_block.setStyle(
         TableStyle([
+            ("LINEBELOW", (0, 0), (-1, 0), 0.7, brand),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
