@@ -400,6 +400,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             panel_gap,
             panel_width,
         ],
+        hAlign="LEFT",
     )
     info.setStyle(
         TableStyle([
@@ -762,7 +763,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "LEFTPADDING",
             (0, 0),
             (-1, -1),
-            4
+            0
         ),
         (
             "RIGHTPADDING",
@@ -846,7 +847,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     totals.setStyle(
         TableStyle([
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
             ("RIGHTPADDING", (0, 0), (-1, -1), 4),
             ("TOPPADDING", (0, 0), (-1, -1), 6),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
