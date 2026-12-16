@@ -122,7 +122,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         textColor=brand_dark,
         alignment=TA_LEFT,
         spaceBefore=0,
-        spaceAfter=4,
+        spaceAfter=7,
     )
     block_text_style = ParagraphStyle(
         "BlockText",
@@ -349,7 +349,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     buyer_block.setStyle(
         TableStyle([
-            ("LINEBELOW", (0, 0), (-1, 0), 0.7, brand),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.5, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -380,7 +380,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     inv_block.setStyle(
         TableStyle([
-            ("LINEBELOW", (0, 0), (-1, 0), 0.7, brand),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.5, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
