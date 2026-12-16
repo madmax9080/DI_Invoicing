@@ -122,7 +122,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         textColor=brand_dark,
         alignment=TA_LEFT,
         spaceBefore=0,
-        spaceAfter=7,
+        spaceAfter=12,
     )
     block_text_style = ParagraphStyle(
         "BlockText",
