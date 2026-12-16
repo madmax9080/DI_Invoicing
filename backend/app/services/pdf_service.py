@@ -323,7 +323,9 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         f"<b>Date:</b> {data['date']}<br/>"
         f"<b>Sale Type:</b> {data['sale_type']}"
     )
-    panel_width = (w - 6 * mm) / 2
+    panel_gap = 6 * mm
+    panel_width = (w - panel_gap) / 2
+    invoice_content_width = panel_width * 2 + panel_gap
     panel_content_width = panel_width - 20
     buyer_block = Table(
         [
@@ -395,7 +397,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         ],
         colWidths=[
             panel_width,
-            6 * mm,
+            panel_gap,
             panel_width,
         ],
     )
@@ -458,8 +460,11 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         {
             "key": "uom",
             "header": "Unit",
-            "formatter": lambda item: str(
-                item.get("uom", "")
+            "formatter": lambda item: (
+                "No."
+                if str(item.get("uom", "")).strip().casefold()
+                == "numbers, pieces, units"
+                else str(item.get("uom", ""))
             ),
             "style": cell_center_style,
             "width": 0.06,
@@ -674,7 +679,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         for column in visible_columns
     )
     col_widths = [
-        w * column["width"] / total_width_weight
+        invoice_content_width * column["width"] / total_width_weight
         for column in visible_columns
     ]
     # ---------------------------------------------------------
@@ -989,8 +994,8 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     summary_tbl = Table(
         summary_rows,
         colWidths=[
-            w * 0.26,
-            w * 0.19,
+            panel_width * 0.58,
+            panel_width * 0.42,
         ],
         hAlign="RIGHT",
     )
@@ -1110,8 +1115,8 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ]
         ],
         colWidths=[
-            w * 0.55,
-            w * 0.45,
+            invoice_content_width - panel_width,
+            panel_width,
         ],
     )
     summary_wrap.setStyle(
