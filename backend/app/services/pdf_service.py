@@ -357,12 +357,14 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     buyer_block.setStyle(
         TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), header_bg),
+            ("BOX", (0, 0), (-1, -1), 0.6, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
         ])
     )
     inv_block = Table(
@@ -387,12 +389,14 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     inv_block.setStyle(
         TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), summary_bg),
+            ("BOX", (0, 0), (-1, -1), 0.6, border),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
         ])
     )
     info = Table(
