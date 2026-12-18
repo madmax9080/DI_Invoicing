@@ -605,7 +605,7 @@ function renderPreviewTable(totals) {
             <td>${inv.excelInvoiceId}</td>
             <td>${inv.internalInvoiceNo}</td>
             <td
-                class="validation-status"
+                class="validation-status nowrap"
                 data-id="${inv.excelInvoiceId}">
                 🔴 Not validated
             </td>
@@ -614,10 +614,10 @@ function renderPreviewTable(totals) {
                 data-id="${inv.excelInvoiceId}">
                 —
             </td>
-            <td>${inv.invoiceType}</td>
-            <td>${inv.invoiceDate}</td>
+            <td class="nowrap">${inv.invoiceType}</td>
+            <td class="nowrap">${inv.invoiceDate}</td>
             <td>${inv.sellerNTNCNIC}</td>
-            <td>${inv.sellerBusinessName}</td>
+            <td class="nowrap">${inv.sellerBusinessName}</td>
             <td>${inv.sellerProvince}</td>
             <td>${inv.sellerAddress}</td>
             <td>${inv.buyerNTNCNIC}</td>
