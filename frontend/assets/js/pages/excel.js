@@ -655,15 +655,27 @@ function formatNumericValue(value) {
     return Number.isFinite(number) ? number.toFixed(2) : "0.00";
 }
 
+const totalAmountFormatter = new Intl.NumberFormat("en-PK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
+
+function formatTotalAmount(value) {
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? totalAmountFormatter.format(number)
+        : "0.00";
+}
+
 function renderImportedTotals(totals) {
     document.getElementById("importedQuantityTotal").textContent =
-        formatNumericValue(totals.quantity);
+        formatTotalAmount(totals.quantity);
     document.getElementById("importedSalesExcludingTaxTotal").textContent =
-        formatNumericValue(totals.valueSalesExcludingST);
+        formatTotalAmount(totals.valueSalesExcludingST);
     document.getElementById("importedSalesTaxTotal").textContent =
-        formatNumericValue(totals.salesTaxApplicable);
+        formatTotalAmount(totals.salesTaxApplicable);
     document.getElementById("importedTotalValuesTotal").textContent =
-        formatNumericValue(totals.totalValues);
+        formatTotalAmount(totals.totalValues);
 }
 
 async function validateInvoices() {

@@ -222,6 +222,14 @@
     margin-bottom: 18px;
 }
 
+.import-totals-grid .result-card {
+    padding: 12px 10px;
+}
+
+.import-totals-grid .result-card h4 {
+    font-size: 1rem;
+}
+
 .import-totals-grid + .preview-table-wrapper {
     margin-top: 18px;
 }

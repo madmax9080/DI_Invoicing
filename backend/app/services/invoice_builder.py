@@ -14,7 +14,7 @@ def build_invoice_payloads_from_excel(df):
         "tax236HRate": 0,
         "tax236H": 0,
     })
-    grouped = df.groupby("excelInvoiceId")
+    grouped = df.groupby("excelInvoiceId", sort=False)
     for excel_id, rows in grouped:
         rows = rows.sort_index()
         if rows["buyerNTNCNIC"].nunique() > 1:
