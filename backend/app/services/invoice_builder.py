@@ -73,6 +73,28 @@ def build_invoice_payloads_from_excel(df):
         invoices.append(payload)
     return invoices
 
+
+def calculate_invoice_totals(invoices):
+    fields = (
+        "quantity",
+        "valueSalesExcludingST",
+        "salesTaxApplicable",
+        "totalValues",
+    )
+    totals = {field: Decimal("0") for field in fields}
+    for invoice in invoices:
+        for item in invoice.get("items", []):
+            for field in fields:
+                totals[field] += Decimal(str(item.get(field) or 0))
+    return {
+        field: float(value.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        ))
+        for field, value in totals.items()
+    }
+
+
 def format_rate(val):
     if val is None or pd.isna(val):
         return ""

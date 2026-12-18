@@ -222,6 +222,10 @@
     margin-bottom: 18px;
 }
 
+.import-totals-grid + .preview-table-wrapper {
+    margin-top: 18px;
+}
+
 .result-card {
     padding: 16px;
     border-radius: 16px;

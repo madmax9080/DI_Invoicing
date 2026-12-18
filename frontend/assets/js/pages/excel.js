@@ -533,9 +533,21 @@ async function uploadExcel() {
                 body: formData,
             }
         );
+        const totalFields = [
+            "quantity",
+            "valueSalesExcludingST",
+            "salesTaxApplicable",
+            "totalValues",
+        ];
         if (
             !data?.invoices
             || !Array.isArray(data.invoices)
+            || !data.totals
+            || totalFields.some(
+                field => data.totals[field] === null
+                    || data.totals[field] === undefined
+                    || !Number.isFinite(Number(data.totals[field]))
+            )
         ) {
             throw new Error(
                 "Invalid preview response"
@@ -543,7 +555,7 @@ async function uploadExcel() {
         }
         excelInvoices = data.invoices;
         resetValidationState();
-        renderPreviewTable();
+        renderPreviewTable(data.totals);
         if (previewSection) {
             previewSection.style.display = "block";
         }
@@ -566,7 +578,7 @@ async function uploadExcel() {
     }
 }
 
-function renderPreviewTable() {
+function renderPreviewTable(totals) {
     const tbody =
         document.getElementById(
             "invoicePreviewBody"
@@ -635,7 +647,7 @@ function renderPreviewTable() {
         count.innerText =
             excelInvoices.length;
     }
-    renderImportedTotals();
+    renderImportedTotals(totals);
 }
 
 function formatNumericValue(value) {
@@ -643,31 +655,15 @@ function formatNumericValue(value) {
     return Number.isFinite(number) ? number.toFixed(2) : "0.00";
 }
 
-function renderImportedTotals() {
-    const toHundredths = value => Math.round((Number(value) || 0) * 100);
-    const totals = excelInvoices.reduce((sum, invoice) => {
-        (invoice.items || []).forEach(item => {
-            sum.quantity += toHundredths(item.quantity);
-            sum.salesExcludingTax += toHundredths(item.valueSalesExcludingST);
-            sum.salesTax += toHundredths(item.salesTaxApplicable);
-            sum.totalValues += toHundredths(item.totalValues);
-        });
-        return sum;
-    }, {
-        quantity: 0,
-        salesExcludingTax: 0,
-        salesTax: 0,
-        totalValues: 0,
-    });
-
+function renderImportedTotals(totals) {
     document.getElementById("importedQuantityTotal").textContent =
-        formatNumericValue(totals.quantity / 100);
+        formatNumericValue(totals.quantity);
     document.getElementById("importedSalesExcludingTaxTotal").textContent =
-        formatNumericValue(totals.salesExcludingTax / 100);
+        formatNumericValue(totals.valueSalesExcludingST);
     document.getElementById("importedSalesTaxTotal").textContent =
-        formatNumericValue(totals.salesTax / 100);
+        formatNumericValue(totals.salesTaxApplicable);
     document.getElementById("importedTotalValuesTotal").textContent =
-        formatNumericValue(totals.totalValues / 100);
+        formatNumericValue(totals.totalValues);
 }
 
 async function validateInvoices() {

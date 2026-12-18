@@ -10,7 +10,10 @@ from typing import Dict, List, Optional
 import logging
 from decimal import Decimal
 from app.services.excel_parser import parse_excel
-from app.services.invoice_builder import build_invoice_payloads_from_excel
+from app.services.invoice_builder import (
+    build_invoice_payloads_from_excel,
+    calculate_invoice_totals,
+)
 from app.dependencies.auth_dependency import get_current_user
 from ..dependencies.fbr import get_fbr_client_secure
 from ..database import get_db
@@ -682,7 +685,8 @@ async def import_excel(
     df = parse_excel(contents)
     invoices = build_invoice_payloads_from_excel(df)
     return {
-        "invoices": invoices
+        "invoices": invoices,
+        "totals": calculate_invoice_totals(invoices),
     }
 
 @router.post("/draft-excel")
@@ -775,6 +779,7 @@ async def preview_excel(
         raise HTTPException(status_code=500, detail=f"Excel parsing failed: {str(e)}")
     return {
         "totalInvoices": len(invoices),
+        "totals": calculate_invoice_totals(invoices),
         "invoices": invoices
     }
 
