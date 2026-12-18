@@ -648,9 +648,9 @@ function bindEvents() {
         .off("click.dashboard")
         .on("click.dashboard", () => navigateToRoute("products"));
 
-    $("#buyerLedgerBtn")
+    $("#importExcelDashboardBtn")
         .off("click.dashboard")
-        .on("click.dashboard", () => navigateToRoute("buyer_ledger"));
+        .on("click.dashboard", () => navigateToRoute("import_excel"));
 
     $("#addBuyerBtn")
         .off("click.dashboard")
@@ -671,7 +671,7 @@ function navigateToRoute(route) {
     } else {
         const hash = {
             products: "#products",
-            buyer_ledger: "#buyer-ledger",
+            import_excel: "#import",
             buyers: "#buyers",
             reports: "#reports",
             create_invoice: "#create-invoice"
