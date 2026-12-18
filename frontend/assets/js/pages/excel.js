@@ -401,6 +401,8 @@ function bindEvents() {
         .on(`click${EVENTS_NS}`, "#validateExcelBtn", validateInvoices)
         .off(`click${EVENTS_NS}`, "#submitInvoicesBtn")
         .on(`click${EVENTS_NS}`, "#submitInvoicesBtn", submitInvoices)
+        .off(`click${EVENTS_NS}`, "#saveDraftInvoicesBtn")
+        .on(`click${EVENTS_NS}`, "#saveDraftInvoicesBtn", saveDraftInvoices)
         .off(`change${EVENTS_NS}`, "#excelFile")
         .on(`change${EVENTS_NS}`, "#excelFile", handleFileChange)
         .off(`click${EVENTS_NS}`, ".toggle-btn")
@@ -419,6 +421,8 @@ function resetPageState() {
         document.getElementById("validateExcelBtn");
     const submitBtn =
         document.getElementById("submitInvoicesBtn");
+    const saveDraftBtn =
+        document.getElementById("saveDraftInvoicesBtn");
     if (previewSection) {
         previewSection.style.display = "none";
     }
@@ -427,6 +431,9 @@ function resetPageState() {
     }
     if (submitBtn) {
         submitBtn.disabled = true;
+    }
+    if (saveDraftBtn) {
+        saveDraftBtn.disabled = true;
     }
 }
 
@@ -452,6 +459,8 @@ function handleFileChange() {
         document.getElementById("validateExcelBtn");
     const submitBtn =
         document.getElementById("submitInvoicesBtn");
+    const saveDraftBtn =
+        document.getElementById("saveDraftInvoicesBtn");
     if (previewSection) {
         previewSection.style.display = "none";
     }
@@ -460,6 +469,9 @@ function handleFileChange() {
     }
     if (submitBtn) {
         submitBtn.disabled = true;
+    }
+    if (saveDraftBtn) {
+        saveDraftBtn.disabled = true;
     }
 }
 
@@ -508,6 +520,8 @@ async function uploadExcel() {
         document.getElementById("invoicePreviewSection");
     const validateBtn =
         document.getElementById("validateExcelBtn");
+    const saveDraftBtn =
+        document.getElementById("saveDraftInvoicesBtn");
     setButtonLoading(btn, "Importing...");
     try {
         const formData = new FormData();
@@ -535,6 +549,9 @@ async function uploadExcel() {
         }
         if (validateBtn) {
             validateBtn.disabled = false;
+        }
+        if (saveDraftBtn) {
+            saveDraftBtn.disabled = !excelInvoices.length;
         }
     } catch (err) {
         showError(
@@ -618,6 +635,39 @@ function renderPreviewTable() {
         count.innerText =
             excelInvoices.length;
     }
+    renderImportedTotals();
+}
+
+function formatNumericValue(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toFixed(2) : "0.00";
+}
+
+function renderImportedTotals() {
+    const toHundredths = value => Math.round((Number(value) || 0) * 100);
+    const totals = excelInvoices.reduce((sum, invoice) => {
+        (invoice.items || []).forEach(item => {
+            sum.quantity += toHundredths(item.quantity);
+            sum.salesExcludingTax += toHundredths(item.valueSalesExcludingST);
+            sum.salesTax += toHundredths(item.salesTaxApplicable);
+            sum.totalValues += toHundredths(item.totalValues);
+        });
+        return sum;
+    }, {
+        quantity: 0,
+        salesExcludingTax: 0,
+        salesTax: 0,
+        totalValues: 0,
+    });
+
+    document.getElementById("importedQuantityTotal").textContent =
+        formatNumericValue(totals.quantity / 100);
+    document.getElementById("importedSalesExcludingTaxTotal").textContent =
+        formatNumericValue(totals.salesExcludingTax / 100);
+    document.getElementById("importedSalesTaxTotal").textContent =
+        formatNumericValue(totals.salesTax / 100);
+    document.getElementById("importedTotalValuesTotal").textContent =
+        formatNumericValue(totals.totalValues / 100);
 }
 
 async function validateInvoices() {
@@ -676,6 +726,14 @@ function updateSubmissionStatus(results) {
             cell.innerHTML = `
                 <span class="text-success fw-semibold">
                     ✅ ${res.irn || "Posted"}
+                </span>
+            `;
+            return;
+        }
+        if (res.status === "draft_saved") {
+            cell.innerHTML = `
+                <span class="text-success fw-semibold">
+                    Draft Saved
                 </span>
             `;
             return;
@@ -750,6 +808,33 @@ async function submitInvoices() {
     btn.innerText = "Submitted";
 }
 
+async function saveDraftInvoices() {
+    const btn = document.getElementById("saveDraftInvoicesBtn");
+    if (!excelInvoices.length) {
+        alert("Import Excel first");
+        return;
+    }
+    setButtonLoading(btn, "Saving Drafts...");
+    try {
+        const result = await apiFetch("/invoices/draft-excel", {
+            method: "POST",
+            body: excelInvoices,
+        });
+        const results = result?.results || [];
+        updateSubmissionStatus(results);
+        const allSaved = results.length === excelInvoices.length
+            && results.every(item => item.status === "draft_saved");
+        if (allSaved) {
+            btn.innerText = "Drafts Saved";
+        } else {
+            resetButton(btn, "Save as Draft", "bi-save");
+        }
+    } catch (err) {
+        showError(err, "Saving drafts failed");
+        resetButton(btn, "Save as Draft", "bi-save");
+    }
+}
+
 function resetValidationState() {
     document.querySelectorAll(".error-row").forEach(e => e.remove());
     excelInvoices.forEach(inv => {
@@ -790,20 +875,20 @@ function renderItemsTable(items) {
                         <td>${i.hsCode}</td>
                         <td>${i.productDescription}</td>
                         <td>${i.uoM}</td>
-                        <td>${i.quantity}</td>
+                        <td>${formatNumericValue(i.quantity)}</td>
                         <td>${i.saleType}</td>
-                        <td>${i.valueSalesExcludingST}</td>
-                        <td>${i.fixedNotifiedValueOrRetailPrice}</td>
+                        <td>${formatNumericValue(i.valueSalesExcludingST)}</td>
+                        <td>${formatNumericValue(i.fixedNotifiedValueOrRetailPrice)}</td>
                         <td>${i.rate}</td>
-                        <td>${i.salesTaxApplicable}</td>
-                        <td>${i.salesTaxWithheldAtSource}</td>
-                        <td>${i.extraTax}</td>
-                        <td>${i.furtherTax}</td>
-                        <td>${i.fedPayable}</td>
-                        <td>${i.discount}</td>
+                        <td>${formatNumericValue(i.salesTaxApplicable)}</td>
+                        <td>${formatNumericValue(i.salesTaxWithheldAtSource)}</td>
+                        <td>${formatNumericValue(i.extraTax)}</td>
+                        <td>${formatNumericValue(i.furtherTax)}</td>
+                        <td>${formatNumericValue(i.fedPayable)}</td>
+                        <td>${formatNumericValue(i.discount)}</td>
                         <td>${i.sroScheduleNo}</td>
                         <td>${i.sroItemSerialNo}</td>    
-                        <td>${i.totalValues}</td>
+                        <td>${formatNumericValue(i.totalValues)}</td>
                     </tr>
                 `).join("")}
             </tbody>

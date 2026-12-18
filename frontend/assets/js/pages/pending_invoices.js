@@ -295,7 +295,7 @@ function renderTable() {
                     <td>${item.uom || "-"}</td>
                     <td class="text-end">${item.rate || "-"}</td>
                     <td class="text-end">
-                        ${Number(item.itemRate)}
+                        ${Number(item.itemRate).toFixed(2)}
                     </td>
                     <td class="text-end">${Number(item.valueSalesExcludingST || 0).toFixed(2)}</td>
                     <td class="text-end">${Number(item.fixedNotifiedValueOrRetailPrice || 0).toFixed(2)}</td>

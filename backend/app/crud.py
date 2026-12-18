@@ -24,7 +24,6 @@ INVOICE_ITEM_DECIMAL_PLACES = {
     "tax236H": 2,
 }
 
-
 def round_invoice_value(
     value: Union[str, int, float, Decimal],
     decimal_places: int,
@@ -34,7 +33,6 @@ def round_invoice_value(
         quantum,
         rounding=ROUND_HALF_UP,
     )
-
 
 def normalize_invoice_numeric_values(payload: dict) -> dict:
     for item in payload.get("items", []):
@@ -60,7 +58,6 @@ def normalize_invoice_numeric_values(payload: dict) -> dict:
             else:
                 item[field] = float(rounded_value)
     return payload
-
 
 def update_reference_cache(db: Session, endpoint: str, data: dict):
     cache = db.query(models.ReferenceCache).filter(models.ReferenceCache.endpoint == endpoint).first()
@@ -159,85 +156,6 @@ def create_invoice(
         db.rollback()
         raise e
 
-# def save_invoice_draft(
-#         db: Session,
-#         payload: dict,
-#         client_id: int,
-#         user_id: int,
-#         internal_invoice_no: str,
-#     ):
-#     existing = (
-#         db.query(models.Invoice)
-#         .filter(
-#             models.Invoice.client_id == client_id,
-#             models.Invoice.internal_invoice_no == internal_invoice_no,
-#         )
-#         .first()
-#     )
-#     if existing:
-#         if existing.status == "posted":
-#             raise ValueError("Cannot overwrite a posted invoice")
-#         if existing.status == "posting":
-#             raise ValueError("Invoice is currently being processed")
-#         buyer = get_or_create_buyer(db, payload, client_id, user_id)
-#         existing.invoiceRefNo = payload.get("invoiceRefNo")
-#         existing.invoiceType = payload["invoiceType"]
-#         existing.invoiceDate = datetime.fromisoformat(payload["invoiceDate"])
-#         existing.sellerNTNCNIC = payload["sellerNTNCNIC"]
-#         existing.sellerSTRN = payload.get("sellerSTRN")
-#         existing.sellerBusinessName = payload["sellerBusinessName"]
-#         existing.sellerProvince = payload["sellerProvince"]
-#         existing.sellerAddress = payload.get("sellerAddress")
-#         existing.buyerNTNCNIC = payload.get("buyerNTNCNIC")
-#         existing.buyerSTRN = payload.get("buyerSTRN")
-#         existing.buyerBusinessName = payload.get("buyerBusinessName")
-#         existing.buyerProvince = payload.get("buyerProvince")
-#         existing.buyerAddress = payload.get("buyerAddress")
-#         existing.buyerRegistrationType = payload.get("buyerRegistrationType")
-#         existing.scenarioId = payload.get("scenarioId")
-#         existing.status = "pending"
-#         existing.request_payload = payload
-#         existing.response_data = None
-#         existing.error_message = None
-#         existing.fbrInvoiceNo = None
-#         existing.buyer_id = buyer.id if buyer else None
-#         db.query(models.InvoiceItem).filter(models.InvoiceItem.invoice_id == existing.id).delete(synchronize_session=False)
-#         for item in payload["items"]:
-#             db_item = models.InvoiceItem(
-#                 invoice_id=existing.id,
-#                 hsCode=item["hsCode"],
-#                 productDescription=item["productDescription"],
-#                 uom=item.get("uoM"),
-#                 quantity=normalize_for_db(item["quantity"]),
-#                 rate=item["rate"],
-#                 itemRate=normalize_for_db(item.get("itemRate")),
-#                 valueSalesExcludingST=normalize_for_db(item.get("valueSalesExcludingST")),
-#                 salesTaxApplicable=normalize_for_db(item.get("salesTaxApplicable")),
-#                 furtherTax=normalize_for_db(item.get("furtherTax")),
-#                 extraTax=normalize_for_db(item.get("extraTax")),
-#                 fedPayable=normalize_for_db(item.get("fedPayable")),
-#                 discount=normalize_for_db(item.get("discount")),
-#                 tax236HRate=normalize_for_db(item.get("tax236HRate")),
-#                 tax236H=normalize_for_db(item.get("tax236H")),
-#                 totalValues=normalize_for_db(item.get("totalValues")),
-#                 fixedNotifiedValueOrRetailPrice=normalize_for_db(item.get("fixedNotifiedValueOrRetailPrice")),
-#                 salesTaxWithheldAtSource=normalize_for_db(item.get("salesTaxWithheldAtSource")),
-#                 sroScheduleNo=item.get("sroScheduleNo", ""),
-#                 sroItemSerialNo=item.get("sroItemSerialNo", ""),
-#                 saleType=item.get("saleType"),
-#             )
-#             db.add(db_item)
-#         db.commit()
-#         db.refresh(existing)
-#         return existing
-#     return create_invoice(
-#         db=db,
-#         payload=payload,
-#         status="pending",
-#         client_id=client_id,
-#         user_id=user_id,
-#         internal_invoice_no=internal_invoice_no,
-#     )
 def save_invoice_draft(
     db: Session,
     payload: dict,

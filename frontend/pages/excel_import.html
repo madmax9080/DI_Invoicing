@@ -47,6 +47,10 @@
                 <i class="bi bi-cloud-upload me-1"></i>
                 Submit to FBR
             </button>
+            <button id="saveDraftInvoicesBtn" class="action-btn secondary-btn" disabled>
+                <i class="bi bi-save me-1"></i>
+                Save as Draft
+            </button>
         </div>
     </section>
 
@@ -59,6 +63,27 @@
             <span class="preview-badge">
                 <span id="invoiceCount">0</span> invoices
             </span>
+        </div>
+        <div class="panel-header">
+            <div class="panel-title">Imported Invoice Totals</div>
+        </div>
+        <div class="result-grid import-totals-grid">
+            <div class="result-card">
+                <h4 id="importedQuantityTotal">0.00</h4>
+                <small>Total Quantity</small>
+            </div>
+            <div class="result-card">
+                <h4 id="importedSalesExcludingTaxTotal">0.00</h4>
+                <small>Sales Excluding Sales Tax</small>
+            </div>
+            <div class="result-card">
+                <h4 id="importedSalesTaxTotal">0.00</h4>
+                <small>Sales Tax Applicable</small>
+            </div>
+            <div class="result-card">
+                <h4 id="importedTotalValuesTotal">0.00</h4>
+                <small>Total Values</small>
+            </div>
         </div>
         <div class="table-responsive preview-table-wrapper">
             <table id="invoicePreviewTable" class="table table-sm table-hover align-middle mb-0 modern-invoice-table">

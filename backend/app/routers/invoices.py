@@ -19,6 +19,7 @@ from ..schemas import InvoiceCreate, InvoiceOut
 from ..fbr_client import FBRClient
 from datetime import date, datetime
 from fastapi import UploadFile, File
+from pydantic import ValidationError
 from app.services.fbr_service import extract_fbr_invoice_numbers, post_to_fbr
 from app.services.cache import clear_cache
 from app.database import SessionLocal
@@ -683,6 +684,70 @@ async def import_excel(
     return {
         "invoices": invoices
     }
+
+@router.post("/draft-excel")
+def save_excel_drafts(
+    invoices: List[Dict] = Body(...),
+    client_id: int = Query(...),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    client = db.query(models.Client).filter(
+        models.Client.id == client_id,
+        models.Client.user_id == current_user["id"],
+    ).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+
+    results = []
+    for inv in invoices:
+        excel_id = inv.get("excelInvoiceId")
+        try:
+            invoice_data = {
+                key: value
+                for key, value in inv.items()
+                if key != "excelInvoiceId"
+            }
+            invoice = InvoiceCreate.model_validate(invoice_data)
+            _validate_invoice_products(db, client.id, invoice)
+            payload = invoice.model_dump(mode="json")
+            internal_invoice_no = payload.pop("internalInvoiceNo")
+            db_invoice = crud.save_invoice_draft(
+                db=db,
+                payload=payload,
+                client_id=client.id,
+                user_id=current_user["id"],
+                internal_invoice_no=internal_invoice_no,
+            )
+            results.append({
+                "excelInvoiceId": excel_id,
+                "internalInvoiceNo": internal_invoice_no,
+                "invoiceId": db_invoice.id,
+                "status": "draft_saved",
+            })
+        except ValidationError as exc:
+            results.append({
+                "excelInvoiceId": excel_id,
+                "status": "failed",
+                "error": str(exc),
+            })
+        except HTTPException as exc:
+            results.append({
+                "excelInvoiceId": excel_id,
+                "status": "failed",
+                "error": str(exc.detail),
+            })
+        except ValueError as exc:
+            results.append({
+                "excelInvoiceId": excel_id,
+                "status": "failed",
+                "error": str(exc),
+            })
+
+    if any(result["status"] == "draft_saved" for result in results):
+        clear_cache(f"dashboard:{client.id}:")
+        clear_cache(f"reports:{client.id}:")
+    return {"results": results}
 
 @router.post("/preview-excel")
 async def preview_excel(

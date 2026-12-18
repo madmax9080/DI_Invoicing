@@ -218,6 +218,10 @@
     gap: 12px;
 }
 
+.import-totals-grid {
+    margin-bottom: 18px;
+}
+
 .result-card {
     padding: 16px;
     border-radius: 16px;

@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
 import pandas as pd
 
 def build_invoice_payloads_from_excel(df):
@@ -35,12 +37,12 @@ def build_invoice_payloads_from_excel(df):
                 "uoM": safe_str(r.uoM),
                 "quantity": safe_float(r.quantity),
                 "valueSalesExcludingST": safe_float(r.valueSalesExcludingST),
-                "salesTaxApplicable": round(safe_float(r.salesTaxApplicable), 2),
+                "salesTaxApplicable": safe_float(r.salesTaxApplicable),
                 "totalValues": safe_float(r.totalValues),
                 "fixedNotifiedValueOrRetailPrice": safe_float(r.fixedNotifiedValueOrRetailPrice),
                 "salesTaxWithheldAtSource": safe_float(r.salesTaxWithheldAtSource),
                 "furtherTax": safe_float(r.furtherTax),
-                "extraTax": "" if pd.isna(r.extraTax) else float(r.extraTax),
+                "extraTax": safe_float(r.extraTax),
                 "fedPayable": safe_float(r.fedPayable),
                 "discount": safe_float(r.discount),
                 "tax236HRate": safe_float(r.tax236HRate),
@@ -77,12 +79,28 @@ def format_rate(val):
     if isinstance(val, (int, float)):
         percent = val * 100
         return f"{percent:.2f}".rstrip("0").rstrip(".") + "%"
-    return str(val).strip()
+    rate = str(val).strip()
+    has_percent = rate.endswith("%")
+    numeric_rate = rate[:-1].strip() if has_percent else rate
+    try:
+        rounded_rate = Decimal(numeric_rate).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+    except InvalidOperation:
+        return rate
+    formatted_rate = format(rounded_rate, ".2f").rstrip("0").rstrip(".")
+    return formatted_rate + ("%" if has_percent else "")
 
 def safe_float(val, default=0.0):
     if val is None or pd.isna(val):
         return default
-    return float(val)
+    return float(
+        Decimal(str(val)).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+    )
 
 def safe_str(val):
     if val is None or pd.isna(val):
