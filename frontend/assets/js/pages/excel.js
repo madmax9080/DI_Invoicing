@@ -435,6 +435,11 @@ function resetPageState() {
     if (saveDraftBtn) {
         saveDraftBtn.disabled = true;
     }
+    const saveDraftMessage =
+        document.getElementById("saveDraftMessage");
+    if (saveDraftMessage) {
+        saveDraftMessage.hidden = true;
+    }
 }
 
 function handleFileChange() {
@@ -562,9 +567,7 @@ async function uploadExcel() {
         if (validateBtn) {
             validateBtn.disabled = false;
         }
-        if (saveDraftBtn) {
-            saveDraftBtn.disabled = !excelInvoices.length;
-        }
+        updateDraftSaveState();
     } catch (err) {
         showError(
             err,
@@ -685,6 +688,13 @@ async function validateInvoices() {
     }
     const btn = document.getElementById("validateExcelBtn");
     const submitBtn = document.getElementById("submitInvoicesBtn");
+    excelInvoices.forEach(invoice => {
+        delete invoice.validationStatus;
+    });
+    if (submitBtn) {
+        submitBtn.disabled = true;
+    }
+    updateDraftSaveState();
     setButtonLoading(btn, "Validating...");
     try {
         const result = await apiFetch("/invoices/validate-excel", {
@@ -693,8 +703,10 @@ async function validateInvoices() {
         });
         const results = result?.results || [];
         updateValidationStatus(results);
-        const hasBlocking = results.some(r => r.status !== "valid");
-        if (submitBtn) submitBtn.disabled = hasBlocking;
+        if (submitBtn) {
+            submitBtn.disabled = !areAllInvoicesValid();
+        }
+        updateDraftSaveState();
     } catch (err) {
         showError(err, "Validation failed");
         resetButton(btn, "Validate", "bi-check-circle");
@@ -816,24 +828,78 @@ async function submitInvoices() {
     btn.innerText = "Submitted";
 }
 
+function areAllInvoicesValidated() {
+    const completedStatuses = ["valid", "invalid", "pending"];
+    return excelInvoices.length > 0
+        && excelInvoices.every(invoice =>
+            completedStatuses.includes(invoice.validationStatus)
+        );
+}
+
+function areAllInvoicesValid() {
+    return excelInvoices.length > 0
+        && excelInvoices.every(invoice =>
+            invoice.validationStatus === "valid"
+        );
+}
+
+function updateDraftSaveState() {
+    const button = document.getElementById("saveDraftInvoicesBtn");
+    const message = document.getElementById("saveDraftMessage");
+    const validCount = excelInvoices.filter(
+        invoice => invoice.validationStatus === "valid"
+    ).length;
+    const allValidated = areAllInvoicesValidated();
+
+    if (button) {
+        button.disabled = !allValidated || validCount === 0;
+    }
+    if (message) {
+        message.hidden = excelInvoices.length === 0;
+        if (!allValidated) {
+            message.textContent =
+                "Validate all invoices first to save as draft.";
+        } else if (validCount === 0) {
+            message.textContent =
+                "No invoices passed validation, so there are no drafts to save.";
+        } else {
+            message.textContent =
+                `Only invoices that passed validation (${validCount}) will be saved as drafts.`;
+        }
+    }
+}
+
 async function saveDraftInvoices() {
     const btn = document.getElementById("saveDraftInvoicesBtn");
     if (!excelInvoices.length) {
         alert("Import Excel first");
         return;
     }
+    if (!areAllInvoicesValidated()) {
+        alert("Validate all invoices first to save as draft.");
+        return;
+    }
+    const validInvoices = excelInvoices.filter(
+        invoice => invoice.validationStatus === "valid"
+    );
+    if (!validInvoices.length) {
+        alert("No invoices passed validation, so there are no drafts to save.");
+        return;
+    }
     setButtonLoading(btn, "Saving Drafts...");
     try {
         const result = await apiFetch("/invoices/draft-excel", {
             method: "POST",
-            body: excelInvoices,
+            body: validInvoices,
         });
         const results = result?.results || [];
         updateSubmissionStatus(results);
-        const allSaved = results.length === excelInvoices.length
+        const allSaved = results.length === validInvoices.length
             && results.every(item => item.status === "draft_saved");
         if (allSaved) {
             btn.innerText = "Drafts Saved";
+            document.getElementById("saveDraftMessage").textContent =
+                "Validated invoices saved as drafts.";
         } else {
             resetButton(btn, "Save as Draft", "bi-save");
         }
@@ -851,6 +917,7 @@ function resetValidationState() {
     });
     const submitBtn = document.getElementById("submitInvoicesBtn");
     if (submitBtn) submitBtn.disabled = true;
+    updateDraftSaveState();
 }
 
 function renderItemsTable(items) {

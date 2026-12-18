@@ -180,6 +180,13 @@
     color: white;
 }
 
+.save-draft-message {
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 0.82rem;
+    text-align: right;
+}
+
 .preview-header {
     margin-bottom: 12px;
 }

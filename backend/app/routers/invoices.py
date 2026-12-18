@@ -707,10 +707,14 @@ def save_excel_drafts(
     for inv in invoices:
         excel_id = inv.get("excelInvoiceId")
         try:
+            if inv.get("validationStatus") != "valid":
+                raise ValueError(
+                    "Invoice must pass validation before it can be saved as a draft."
+                )
             invoice_data = {
                 key: value
                 for key, value in inv.items()
-                if key != "excelInvoiceId"
+                if key not in {"excelInvoiceId", "validationStatus"}
             }
             invoice = InvoiceCreate.model_validate(invoice_data)
             _validate_invoice_products(db, client.id, invoice)
@@ -806,7 +810,11 @@ async def validate_excel(
             excel_id = inv.get("excelInvoiceId")
             payload = {
                 k: v for k, v in inv.items()
-                if k not in {"excelInvoiceId", "internalInvoiceNo"}
+                if k not in {
+                    "excelInvoiceId",
+                    "internalInvoiceNo",
+                    "validationStatus",
+                }
             }
             crud.normalize_invoice_numeric_values(payload)
             # ✅ DEBUG LOG HERE
@@ -918,6 +926,7 @@ async def submit_excel(
                     if k not in [
                         "excelInvoiceId",
                         "internalInvoiceNo",
+                        "validationStatus",
                     ]
                 }
                 crud.normalize_invoice_numeric_values(payload)
