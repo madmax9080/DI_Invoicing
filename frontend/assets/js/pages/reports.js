@@ -433,13 +433,14 @@ function renderRow(inv, item, index) {
         ["failed", "invalid", "validation_failed", "pending", "cancelled"]
         .includes(inv.status);
     const canRetry = ["failed", "invalid"].includes(inv.status);
-    const actionBtn = canRetry
+    const actionButtons = canRetry
         ? `<button class="btn btn-sm btn-donezo-secondary retry-btn"
                 data-id="${inv.id}"
                 title="Retry invoice submission"
                 aria-label="Retry invoice submission"
                 ${retryingInvoiceIds.has(inv.id) ? "disabled" : ""}>
                 <i class="bi bi-arrow-clockwise"></i>
+                <span>Retry</span>
            </button>
            <button class="btn btn-sm btn-donezo-secondary delete-btn"
                 data-id="${inv.id}"
@@ -462,10 +463,14 @@ function renderRow(inv, item, index) {
                 <i class="bi bi-trash3-fill"></i>
            </button>`
         : "-";
+    const actionBtn =
+        `<div class="report-row-actions">${actionButtons}</div>`;
     const downloadBtn = 
         `<button class="btn btn-sm btn-donezo-secondary download-pdf"
             data-id="${inv.id}"
-            data-name="${inv.buyerBusinessName}">
+            data-name="${inv.buyerBusinessName}"
+            title="Download invoice PDF"
+            aria-label="Download invoice PDF">
             <i class="bi bi-file-pdf"></i>
         </button>`
     $("#reportsTableBody").append(`
