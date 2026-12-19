@@ -254,6 +254,7 @@ def export_excel(
         "Buyer Business Name",
         "Buyer NTN/CNIC",
         "Reg. Status",
+        "Invoice Status",
         "HS Code",
         "Product",
         "Qty",
@@ -277,7 +278,7 @@ def export_excel(
         cell = ws.cell(row=1, column=col)
         cell.font = Font(bold=True)
         cell.alignment = Alignment(horizontal="center")
-    total_columns = (10, 13, 14, 16, 17, 18, 19, 20, 21, 24)
+    total_columns = (11, 14, 15, 17, 18, 19, 20, 21, 22, 25)
     totals = {column: 0 for column in total_columns}
     for inv in invoices:
         for item in inv.items:
@@ -289,6 +290,7 @@ def export_excel(
                 inv.buyerBusinessName,
                 inv.buyerNTNCNIC,
                 inv.buyerRegistrationType,
+                inv.status,
                 item.hsCode,
                 item.productDescription,
                 float(item.quantity or 0),
