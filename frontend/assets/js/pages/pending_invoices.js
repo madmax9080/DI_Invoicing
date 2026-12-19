@@ -21,8 +21,21 @@ function downloadFile(blob, filename) {
 
 async function loadPendingInvoices() {
     try {
-        const data = await apiFetch("/invoices/?status=pending");
-        pendingInvoices = Array.isArray(data) ? data : [];
+        const limit = 100;
+        const invoices = [];
+        let skip = 0;
+        let page;
+        do {
+            page = await apiFetch(
+                `/invoices/?status=pending&skip=${skip}&limit=${limit}`
+            );
+            if (!Array.isArray(page)) {
+                throw new Error("Unexpected response while loading pending invoices");
+            }
+            invoices.push(...page);
+            skip += page.length;
+        } while (page.length === limit);
+        pendingInvoices = invoices;
         renderTable();
     } catch (err) {
         console.error("Failed to load pending invoices", err);
@@ -166,6 +179,35 @@ function getGrandTotal(invoice) {
     ).toFixed(2);
 }
 
+const totalAmountFormatter = new Intl.NumberFormat("en-PK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
+
+function formatTotalAmount(value) {
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? totalAmountFormatter.format(number)
+        : "0.00";
+}
+
+function getPendingInvoiceTotals() {
+    return pendingInvoices.reduce((totals, invoice) => {
+        (invoice.items || []).forEach(item => {
+            totals.quantity += Number(item.quantity || 0);
+            totals.valueSalesExcludingST += Number(item.valueSalesExcludingST || 0);
+            totals.salesTaxApplicable += Number(item.salesTaxApplicable || 0);
+            totals.totalValues += Number(item.totalValues || 0);
+        });
+        return totals;
+    }, {
+        quantity: 0,
+        valueSalesExcludingST: 0,
+        salesTaxApplicable: 0,
+        totalValues: 0,
+    });
+}
+
 function renderTable() {
     const tbody = document.getElementById("pendingInvoicesTableBody");
     const countEl = document.getElementById("pendingInvoiceCount");
@@ -175,6 +217,15 @@ function renderTable() {
         0
     );
     countEl.textContent = `${pendingInvoices.length} drafts (${totalItems} items)`;
+    const totals = getPendingInvoiceTotals();
+    document.getElementById("pendingQuantityTotal").textContent =
+        formatTotalAmount(totals.quantity);
+    document.getElementById("pendingSalesExcludingTaxTotal").textContent =
+        formatTotalAmount(totals.valueSalesExcludingST);
+    document.getElementById("pendingSalesTaxTotal").textContent =
+        formatTotalAmount(totals.salesTaxApplicable);
+    document.getElementById("pendingTotalValuesTotal").textContent =
+        formatTotalAmount(totals.totalValues);
     if (!pendingInvoices.length) {
         tbody.innerHTML = `
             <tr>
