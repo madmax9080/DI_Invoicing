@@ -19,6 +19,8 @@ const state = {
     }
 };
 
+const retryingInvoiceIds = new Set();
+
 function initReportsFY() {
     FYManager.init("globalFySelect");
 }
@@ -355,11 +357,97 @@ async function cancelInvoice(id) {
     }
 }
 
+function showRetryError(invoice, message) {
+    const notice = document.getElementById("retryErrorNotice");
+    notice.textContent =
+        `Retry failed for invoice ${invoice.internal_invoice_no || invoice.id}: ${message}`;
+    notice.hidden = false;
+}
+
+function clearRetryError() {
+    const notice = document.getElementById("retryErrorNotice");
+    notice.textContent = "";
+    notice.hidden = true;
+}
+
+async function retryInvoice(id) {
+    if (retryingInvoiceIds.has(id)) return;
+    const invoice = state.invoices.find(item => item.id === id);
+    if (!invoice) return;
+
+    retryingInvoiceIds.add(id);
+    document.querySelectorAll(".retry-btn").forEach(button => {
+        if (Number(button.dataset.id) === id) {
+            button.disabled = true;
+        }
+    });
+    clearRetryError();
+    let errorMessage = "";
+    let successMessage = "";
+
+    try {
+        const savedPayload = invoice.request_payload;
+        if (
+            !savedPayload
+            || typeof savedPayload !== "object"
+            || Array.isArray(savedPayload)
+        ) {
+            throw new Error("Saved invoice data is unavailable for retry");
+        }
+        const response = await apiFetch("/invoices/post", {
+            method: "POST",
+            body: {
+                ...savedPayload,
+                internalInvoiceNo: invoice.internal_invoice_no
+            }
+        });
+        if (response?.status === "success") {
+            successMessage =
+                `Invoice submitted successfully. FBR No: ${response.fbrInvoiceNumber}`;
+        } else if (response?.status === "already_posted") {
+            successMessage =
+                `Invoice was already posted with FBR No: ${response.fbrInvoiceNumber}`;
+        } else if (response?.status === "invalid") {
+            const validation =
+                response?.fbr_response?.validationResponse || {};
+            errorMessage = validation.error || "Invoice rejected by FBR";
+        } else {
+            errorMessage = response?.message || "Invoice retry failed";
+        }
+    } catch (error) {
+        errorMessage = error.message || "Invoice retry failed";
+    }
+
+    retryingInvoiceIds.delete(id);
+    await reload();
+    if (errorMessage) {
+        showRetryError(invoice, errorMessage);
+    } else {
+        clearRetryError();
+        showToast(successMessage, "success");
+    }
+}
+
 function renderRow(inv, item, index) {
     const canDelete =
         ["failed", "invalid", "validation_failed", "pending", "cancelled"]
         .includes(inv.status);
-    const actionBtn = inv.status === "posted"
+    const canRetry = ["failed", "invalid"].includes(inv.status);
+    const actionBtn = canRetry
+        ? `<button class="btn btn-sm btn-donezo-secondary retry-btn"
+                data-id="${inv.id}"
+                title="Retry invoice submission"
+                aria-label="Retry invoice submission"
+                ${retryingInvoiceIds.has(inv.id) ? "disabled" : ""}>
+                <i class="bi bi-arrow-clockwise"></i>
+           </button>
+           <button class="btn btn-sm btn-donezo-secondary delete-btn"
+                data-id="${inv.id}"
+                title="Delete invoice"
+                aria-label="Delete invoice">
+                <i class="bi bi-trash3-fill"></i>
+           </button>`
+        : inv.status === "posted"
         ? `<button class="btn btn-sm btn-donezo-secondary cancel-btn"
                 data-id="${inv.id}"
                 title="Cancel invoice"
@@ -553,6 +641,12 @@ export async function initReports() {
         .on("click", ".cancel-btn", function () {
             const id = $(this).data("id");
             cancelInvoice(id);
+        });
+    $(document)
+        .off("click", ".retry-btn")
+        .on("click", ".retry-btn", function () {
+            const id = Number($(this).data("id"));
+            retryInvoice(id);
         });
     $(document)
         .off("click", ".download-pdf")
