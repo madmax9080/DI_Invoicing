@@ -38,6 +38,13 @@ def get_month_date_range(month: str) -> tuple[date, date]:
     end = date(year + (month_num // 12), (month_num % 12) + 1, 1)
     return start, end
 
+
+def _invoice_status_filter(status: str):
+    if status == "failed":
+        return Invoice.status.in_(("failed", "invalid"))
+    return Invoice.status == status
+
+
 @router.get("/sales-by-buyer")
 def sales_by_buyer(
     fy: str | None = None,
@@ -102,7 +109,7 @@ def reports_invoices(
         Invoice.invoiceDate.between(fiscal_start, fiscal_end)
     ]
     if status:
-        base_filter.append(Invoice.status == status)
+        base_filter.append(_invoice_status_filter(status))
     if buyer_name and buyer_name.strip():
         base_filter.append(
             Invoice.buyerBusinessName.ilike(
@@ -209,7 +216,7 @@ def export_excel(
         Invoice.client_id == fbr.client_id
     )
     if status:
-        query = query.filter(Invoice.status == status)
+        query = query.filter(_invoice_status_filter(status))
     if buyer_name and buyer_name.strip():
         query = query.filter(
             Invoice.buyerBusinessName.ilike(
