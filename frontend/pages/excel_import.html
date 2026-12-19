@@ -119,17 +119,17 @@
         <div class="panel-header">
             <div>
                 <div class="panel-title">Submission Result</div>
-                <div class="panel-subtitle">A quick summary of imported and submitted invoices</div>
+                <div class="panel-subtitle">Counts and per-invoice outcomes from the latest submission</div>
             </div>
         </div>
         <div class="result-grid">
             <div class="result-card">
                 <h4 id="totalCount">0</h4>
-                <small>Total</small>
+                <small>Attempted</small>
             </div>
             <div class="result-card success">
                 <h4 id="successCount">0</h4>
-                <small>Success</small>
+                <small>Submitted Successfully</small>
             </div>
             <div class="result-card warning">
                 <h4 id="invalidCount">0</h4>
@@ -139,6 +139,20 @@
                 <h4 id="failedCount">0</h4>
                 <small>Failed</small>
             </div>
+        </div>
+        <p id="otherOutcomeSummary" class="submission-other-summary" hidden></p>
+        <div class="table-responsive submission-report-wrapper">
+            <table class="table table-sm table-hover align-middle mb-0 modern-invoice-table submission-report-table">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Result</th>
+                        <th>FBR Invoice No.</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="submissionReportBody"></tbody>
+            </table>
         </div>
         <div class="text-center mt-3">
             <a id="errorReportLink" href="#" target="_blank" class="download-report-btn" style="display:none">

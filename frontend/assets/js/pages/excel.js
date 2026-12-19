@@ -785,7 +785,7 @@ function updateSubmissionStatus(results) {
             showSubmissionError(res);
             return;
         }
-        if (res.status === "failed") {
+        if (["failed", "error"].includes(res.status)) {
             cell.innerHTML = `
                 <span class="text-danger fw-semibold">
                     ❌ Failed
@@ -802,6 +802,113 @@ function updateSubmissionStatus(results) {
     });
 }
 
+function getSubmissionError(result) {
+    const validation = result?.response?.validationResponse;
+    const itemErrors = (validation?.invoiceStatuses || [])
+        .filter(item => item.status === "Invalid")
+        .map(item => `Item ${item.itemSNo}: ${item.error}`)
+        .join("; ");
+    return result?.error
+        || result?.message
+        || validation?.error
+        || itemErrors
+        || "";
+}
+
+function renderSubmissionReport(invoices, results) {
+    const resultByInvoiceId = new Map(
+        results.map(result => [
+            String(result.excelInvoiceId),
+            result,
+        ])
+    );
+    const rows = invoices.map(invoice => {
+        const result = resultByInvoiceId.get(
+            String(invoice.excelInvoiceId)
+        );
+        return {
+            invoice,
+            result,
+            status: result?.status || "no_response",
+        };
+    });
+
+    const counts = {
+        success: 0,
+        invalid: 0,
+        failed: 0,
+        other: 0,
+    };
+    const tbody = document.getElementById("submissionReportBody");
+    tbody.replaceChildren();
+
+    rows.forEach(({ invoice, result, status }) => {
+        let label;
+        let badgeClass;
+        if (status === "success") {
+            counts.success++;
+            label = "Submitted";
+            badgeClass = "bg-success";
+        } else if (status === "invalid") {
+            counts.invalid++;
+            label = "Invalid";
+            badgeClass = "bg-warning text-dark";
+        } else if (["failed", "error", "no_response"].includes(status)) {
+            counts.failed++;
+            label = status === "no_response" ? "No result" : "Failed";
+            badgeClass = "bg-danger";
+        } else {
+            counts.other++;
+            label = status === "already_posted"
+                ? "Already posted"
+                : status === "processing"
+                    ? "Processing"
+                    : status.replace(/_/g, " ");
+            badgeClass = "bg-secondary";
+        }
+
+        const row = document.createElement("tr");
+        const invoiceCell = document.createElement("td");
+        invoiceCell.textContent =
+            invoice.internalInvoiceNo || invoice.excelInvoiceId || "-";
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge ${badgeClass}`;
+        badge.textContent = label;
+        statusCell.appendChild(badge);
+
+        const fbrNumberCell = document.createElement("td");
+        fbrNumberCell.textContent =
+            result?.irn || result?.response?.invoiceNumber || "-";
+
+        const detailsCell = document.createElement("td");
+        const error = getSubmissionError(result);
+        detailsCell.textContent = error
+            || ({
+                success: "Submitted successfully.",
+                no_response: "No result was returned for this invoice.",
+                already_posted: "Invoice was already submitted.",
+                processing: "Submission is still processing.",
+            }[status] || "-");
+
+        row.append(invoiceCell, statusCell, fbrNumberCell, detailsCell);
+        tbody.appendChild(row);
+    });
+
+    document.getElementById("totalCount").textContent = rows.length;
+    document.getElementById("successCount").textContent = counts.success;
+    document.getElementById("invalidCount").textContent = counts.invalid;
+    document.getElementById("failedCount").textContent = counts.failed;
+
+    const otherSummary = document.getElementById("otherOutcomeSummary");
+    otherSummary.hidden = counts.other === 0;
+    otherSummary.textContent = counts.other
+        ? `${counts.other} invoice(s) were already posted, are still processing, or returned another status.`
+        : "";
+    document.getElementById("resultSection").style.display = "block";
+}
+
 async function submitInvoices() {
     const btn = document.getElementById("submitInvoicesBtn");
     if (!excelInvoices.length) {
@@ -813,13 +920,18 @@ async function submitInvoices() {
         alert("No valid invoices to submit");
         return;
     }
+    document.getElementById("resultSection").style.display = "none";
     setButtonLoading(btn, "Submitting...");
     try {
         const result = await apiFetch("/invoices/submit-excel", {
             method: "POST",
             body: validInvoices,
         });
-        updateSubmissionStatus(result?.results || []);
+        const results = Array.isArray(result?.results)
+            ? result.results
+            : [];
+        updateSubmissionStatus(results);
+        renderSubmissionReport(validInvoices, results);
     } catch (err) {
         showError(err, "Submission failed");
         resetButton(btn, "Submit to FBR");
@@ -911,6 +1023,25 @@ async function saveDraftInvoices() {
 
 function resetValidationState() {
     document.querySelectorAll(".error-row").forEach(e => e.remove());
+    const resultSection = document.getElementById("resultSection");
+    if (resultSection) {
+        resultSection.style.display = "none";
+    }
+    const reportBody = document.getElementById("submissionReportBody");
+    if (reportBody) {
+        reportBody.replaceChildren();
+    }
+    ["totalCount", "successCount", "invalidCount", "failedCount"]
+        .forEach(id => {
+            const count = document.getElementById(id);
+            if (count) count.textContent = "0";
+        });
+    const otherSummary =
+        document.getElementById("otherOutcomeSummary");
+    if (otherSummary) {
+        otherSummary.hidden = true;
+        otherSummary.textContent = "";
+    }
     excelInvoices.forEach(inv => {
         delete inv.validationStatus;
         delete inv.submissionStatus;
