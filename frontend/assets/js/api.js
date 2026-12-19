@@ -51,6 +51,12 @@ export async function apiFetch(endpoint, options = {}) {
         error.status = 401;
         throw error;
     }
+    if (options.responseType === "stream" && res.ok) {
+        if (!res.body) {
+            throw new Error("Streaming response body is unavailable");
+        }
+        return res.body;
+    }
     if (options.responseType === "blob") {
         if (!res.ok) {
             const errorText = await res.text();

@@ -363,7 +363,7 @@
 //     window.location.href = `${API_BASE}/static/excel/invoice_template.xlsx`;
 // });
 
-import { apiFetch } from "../api.js";
+import { apiFetch } from "../api.js?v=10.93";
 import { API_BASE } from "../config.js";
 
 const EVENTS_NS = ".excelImport";
@@ -682,37 +682,109 @@ function renderImportedTotals(totals) {
 }
 
 async function validateInvoices() {
-    if (!excelInvoices.length) {``
-        alert("Import Excel first")//;
+    if (!excelInvoices.length) {
+        alert("Import Excel first");
         return;
     }
     const btn = document.getElementById("validateExcelBtn");
     const submitBtn = document.getElementById("submitInvoicesBtn");
-    excelInvoices.forEach(invoice => {
-        delete invoice.validationStatus;
-    });
-    if (submitBtn) {
-        submitBtn.disabled = true;
-    }
-    updateDraftSaveState();
-    setButtonLoading(btn, "Validating...");
+    const progress = document.getElementById("validationProgress");
+    resetValidationState();
+    const invoiceCount = excelInvoices.length;
+    const expectedIds = new Set(
+        excelInvoices.map(invoice => String(invoice.excelInvoiceId))
+    );
+    const receivedIds = new Set();
+    const counts = { valid: 0, invalid: 0, pending: 0 };
+
+    progress.hidden = false;
+    progress.textContent = `Validating 0 of ${invoiceCount} invoices...`;
+    setButtonLoading(btn, `Validating 0/${invoiceCount}...`);
     try {
-        const result = await apiFetch("/invoices/validate-excel", {
+        const stream = await apiFetch("/invoices/validate-excel", {
             method: "POST",
             body: excelInvoices,
+            responseType: "stream",
+            headers: { Accept: "application/x-ndjson" },
         });
-        const results = result?.results || [];
-        updateValidationStatus(results);
+        await readValidationStream(stream, result => {
+            const invoiceId = String(result.excelInvoiceId);
+            if (!expectedIds.has(invoiceId)) {
+                throw new Error("Validation returned an unknown invoice ID");
+            }
+            if (receivedIds.has(invoiceId)) {
+                throw new Error("Validation returned a duplicate invoice result");
+            }
+            receivedIds.add(invoiceId);
+            updateValidationStatus([result]);
+            if (result.status === "valid") {
+                counts.valid++;
+            } else if (result.status === "pending") {
+                counts.pending++;
+            } else {
+                counts.invalid++;
+            }
+            progress.textContent =
+                `Validated ${receivedIds.size} of ${invoiceCount}: `
+                + `${counts.valid} valid, ${counts.invalid} invalid, `
+                + `${counts.pending} pending.`;
+            btn.innerHTML =
+                `<i class="bi bi-arrow-repeat spin"></i> `
+                + `Validating ${receivedIds.size}/${invoiceCount}...`;
+        });
+        if (receivedIds.size !== invoiceCount) {
+            throw new Error(
+                `Validation ended after ${receivedIds.size} of ${invoiceCount} invoices`
+            );
+        }
         if (submitBtn) {
             submitBtn.disabled = !areAllInvoicesValid();
         }
         updateDraftSaveState();
     } catch (err) {
+        progress.textContent =
+            `Validation stopped after ${receivedIds.size} of ${invoiceCount} invoices. `
+            + "Completed invoice results remain shown in the table.";
         showError(err, "Validation failed");
         resetButton(btn, "Validate", "bi-check-circle");
         return;
     }
+    progress.textContent =
+        `Validation complete: ${counts.valid} valid, `
+        + `${counts.invalid} invalid, ${counts.pending} pending.`;
     btn.innerHTML = `<i class="bi bi-check-circle"></i> Validated`;
+}
+
+async function readValidationStream(stream, onResult) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    function processLine(line) {
+        if (line.trim()) {
+            onResult(JSON.parse(line));
+        }
+    }
+
+    try {
+        while (true) {
+            const { value, done } = await reader.read();
+            buffer += decoder.decode(value, { stream: !done });
+            let newlineIndex = buffer.indexOf("\n");
+            while (newlineIndex !== -1) {
+                processLine(buffer.slice(0, newlineIndex));
+                buffer = buffer.slice(newlineIndex + 1);
+                newlineIndex = buffer.indexOf("\n");
+            }
+            if (done) break;
+        }
+        processLine(buffer);
+    } catch (error) {
+        await reader.cancel(error);
+        throw error;
+    } finally {
+        reader.releaseLock();
+    }
 }
 
 function updateValidationStatus(results) {
@@ -1023,6 +1095,18 @@ async function saveDraftInvoices() {
 
 function resetValidationState() {
     document.querySelectorAll(".error-row").forEach(e => e.remove());
+    document.querySelectorAll(".submission-error-row").forEach(e => e.remove());
+    document.querySelectorAll(".validation-status").forEach(cell => {
+        cell.textContent = "🔴 Not validated";
+    });
+    document.querySelectorAll(".submission-status").forEach(cell => {
+        cell.textContent = "—";
+    });
+    const progress = document.getElementById("validationProgress");
+    if (progress) {
+        progress.hidden = true;
+        progress.textContent = "";
+    }
     const resultSection = document.getElementById("resultSection");
     if (resultSection) {
         resultSection.style.display = "none";

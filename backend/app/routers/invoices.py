@@ -2,6 +2,7 @@ import io
 import json
 import copy
 from fastapi import APIRouter, Body, Depends, HTTPException, status, Query
+from fastapi.responses import StreamingResponse
 import asyncio
 import pandas as pd
 from sqlalchemy.orm import joinedload
@@ -31,6 +32,7 @@ from app.config import TEST_MODE
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 logger = logging.getLogger(__name__)   
 SEM_LIMIT = 2
+EXCEL_VALIDATION_CONCURRENCY = 3
 
 
 def _validate_invoice_products(
@@ -803,11 +805,11 @@ async def validate_excel(
     if not client.token:
         raise HTTPException(status_code=400, detail="Missing FBR token for client")
     fbr_client = FBRClient(token=client.token)
-    SEM_LIMIT = 5
-    semaphore = asyncio.Semaphore(SEM_LIMIT)
+
     async def validate_invoice(inv):
-        async with semaphore:
-            excel_id = inv.get("excelInvoiceId")
+        excel_id = inv.get("excelInvoiceId")
+        internal_invoice_no = inv.get("internalInvoiceNo")
+        try:
             payload = {
                 k: v for k, v in inv.items()
                 if k not in {
@@ -817,24 +819,24 @@ async def validate_excel(
                 }
             }
             crud.normalize_invoice_numeric_values(payload)
-            # ✅ DEBUG LOG HERE
-            # print("\n========== FBR VALIDATE PAYLOAD ==========")
-            # print(json.dumps(payload, indent=2, ensure_ascii=False))
-            # print("=========================================\n")
+            fbr_payload = copy.deepcopy(payload)
+            for item in fbr_payload.get("items", []):
+                item.pop("itemRate", None)
+                item.pop("productId", None)
             for attempt in range(2):
                 try:
                     response = await asyncio.wait_for(
                         post_to_fbr(
                             url=f"{fbr_client.base_url}{fbr_client.validate_url}",
                             headers=fbr_client.headers,
-                            payload=payload
+                            payload=fbr_payload
                         ),
-                        timeout=15
+                        timeout=90
                     )
                     validation = response.get("validationResponse", {})
                     return {
                         "excelInvoiceId": excel_id,
-                        "internalInvoiceNo": inv.get("internalInvoiceNo"),
+                        "internalInvoiceNo": internal_invoice_no,
                         "status": "valid" if validation.get("status") == "Valid" else "invalid",
                         "response": response
                     }
@@ -846,16 +848,18 @@ async def validate_excel(
                         validation = parsed.get("validationResponse", {})
                         return {
                             "excelInvoiceId": excel_id,
+                            "internalInvoiceNo": internal_invoice_no,
                             "status": "invalid",
                             "response": {
                                 "validationResponse": validation
                             }
                         }
-                    except:
+                    except (json.JSONDecodeError, AttributeError, TypeError):
                         pass
                     if "SUSPENDED" in error_text or "Runtime Error" in error_text:
                         return {
                             "excelInvoiceId": excel_id,
+                            "internalInvoiceNo": internal_invoice_no,
                             "status": "pending",
                             "error": error_text
                         }
@@ -864,13 +868,79 @@ async def validate_excel(
                         continue
                     return {
                         "excelInvoiceId": excel_id,
+                        "internalInvoiceNo": internal_invoice_no,
                         "status": "invalid",
                         "error": error_text
                     }
-    results = await asyncio.gather(
-        *[validate_invoice(inv) for inv in invoices]
+        except Exception as exc:
+            logger.exception(
+                "Excel invoice validation preparation failed (excelInvoiceId=%s)",
+                excel_id,
+            )
+            return {
+                "excelInvoiceId": excel_id,
+                "internalInvoiceNo": internal_invoice_no,
+                "status": "invalid",
+                "error": str(exc),
+            }
+
+    async def stream_validation_results():
+        invoice_queue = asyncio.Queue()
+        result_queue = asyncio.Queue()
+        for invoice in invoices:
+            invoice_queue.put_nowait(invoice)
+        worker_count = min(EXCEL_VALIDATION_CONCURRENCY, len(invoices))
+
+        async def worker():
+            while True:
+                invoice = await invoice_queue.get()
+                try:
+                    if invoice is None:
+                        return
+                    result = await validate_invoice(invoice)
+                    await result_queue.put(result)
+                except Exception as exc:
+                    logger.exception(
+                        "Excel invoice validation worker failed (excelInvoiceId=%s)",
+                        invoice.get("excelInvoiceId"),
+                    )
+                    await result_queue.put({
+                        "excelInvoiceId": invoice.get("excelInvoiceId"),
+                        "internalInvoiceNo": invoice.get("internalInvoiceNo"),
+                        "status": "invalid",
+                        "error": str(exc),
+                    })
+                finally:
+                    invoice_queue.task_done()
+
+        workers = [
+            asyncio.create_task(worker())
+            for _ in range(worker_count)
+        ]
+        for _ in workers:
+            invoice_queue.put_nowait(None)
+
+        try:
+            for _ in invoices:
+                result = await result_queue.get()
+                yield (
+                    json.dumps(result, ensure_ascii=False, default=str)
+                    + "\n"
+                ).encode("utf-8")
+        finally:
+            for task in workers:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
+
+    return StreamingResponse(
+        stream_validation_results(),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )
-    return {"results": results}
 
 @router.post("/submit-excel")
 async def submit_excel(
