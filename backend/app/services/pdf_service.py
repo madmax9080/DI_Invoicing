@@ -74,18 +74,19 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     w = doc.width
     brand = colors.HexColor("#0F8262")
     brand_dark = colors.HexColor("#08795F")
-    text = colors.HexColor("#2f3b48")
-    muted = colors.HexColor("#5b6572")
-    border = colors.HexColor("#d8e0e8")
-    header_bg = colors.HexColor("#EEF8F3")
-    summary_bg = colors.HexColor("#F0F5F2")
+    text = colors.HexColor("#243342")
+    muted = colors.HexColor("#637381")
+    border = colors.HexColor("#d8e2e8")
+    header_bg = colors.HexColor("#f1f7f5")
+    summary_bg = colors.HexColor("#f5f8f7")
+    row_alt_bg = colors.HexColor("#f7faf9")
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         "Title",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=15.5,
-        leading=16.5,
+        fontSize=17.5,
+        leading=20.0,
         textColor=brand_dark,
         alignment=TA_LEFT,
         spaceBefore=0,
@@ -95,8 +96,8 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         "Meta",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.4,
-        leading=10.0,
+        fontSize=8.6,
+        leading=11.0,
         textColor=muted,
         alignment=TA_LEFT,
         spaceBefore=0,
@@ -105,10 +106,10 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     invoice_heading_style = ParagraphStyle(
         "InvoiceHeading",
         parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=11.5,
-        leading=13.0,
-        textColor=brand,
+        fontName="Helvetica-Bold",
+        fontSize=15.0,
+        leading=17.0,
+        textColor=brand_dark,
         alignment=TA_LEFT,
         spaceBefore=0,
         spaceAfter=0,
@@ -117,19 +118,19 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         "BlockHeading",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=9.0,
-        leading=10.2,
+        fontSize=9.2,
+        leading=11.0,
         textColor=brand_dark,
         alignment=TA_LEFT,
         spaceBefore=0,
-        spaceAfter=19,
+        spaceAfter=0,
     )
     block_text_style = ParagraphStyle(
         "BlockText",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.0,
-        leading=10.8,
+        fontSize=9.0,
+        leading=13.0,
         textColor=text,
         alignment=TA_LEFT,
         splitLongWords=True,
@@ -138,8 +139,8 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         "Cell",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=7.3,
-        leading=8.6,
+        fontSize=7.6,
+        leading=9.4,
         textColor=text,
         alignment=TA_LEFT,
         splitLongWords=True,
@@ -427,7 +428,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         ])
     )
     elements.append(info)
-    elements.append(Spacer(1, 24))
+    elements.append(Spacer(1, 16))
     # =========================================================
     # DYNAMIC ITEM TABLE
     # =========================================================
@@ -571,9 +572,9 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         "SalesTaxHeader",
         parent=cell_right_style,
         fontName="Helvetica-Bold",
-        fontSize=6.5,
-        leading=7.5,
-        textColor=brand_dark,
+        fontSize=7.0,
+        leading=8.2,
+        textColor=colors.white,
         alignment=TA_CENTER,
     )
     table_data = [
@@ -617,22 +618,6 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         ),
         None,
     )
-    value_excl_index = next(
-        (
-            index
-            for index, column in enumerate(visible_columns)
-            if column["key"] == "value_excl"
-        ),
-        None,
-    )
-    sales_tax_index = next(
-        (
-            index
-            for index, column in enumerate(visible_columns)
-            if column["key"] == "sales_tax"
-        ),
-        None,
-    )
     for column in visible_columns:
         key = column["key"]
         if key in ("quantity", "value_excl", "sales_tax"):
@@ -655,6 +640,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             )
         else:
             totals_row.append("")
+    table_data.append(totals_row)
     total_label_index = (
         quantity_index - 1
         if quantity_index is not None and quantity_index > 0
@@ -701,13 +687,13 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "BACKGROUND",
             (0, 0),
             (-1, 0),
-            header_bg
+            brand_dark
         ),
         (
             "TEXTCOLOR",
             (0, 0),
             (-1, 0),
-            brand_dark
+            colors.white
         ),
         (
             "FONTNAME",
@@ -719,7 +705,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "FONTSIZE",
             (0, 0),
             (-1, 0),
-            6.5
+            7.0
         ),
         (
             "FONTNAME",
@@ -734,25 +720,37 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             7.8
         ),
         (
-            "BOX",
-            (0, 0),
-            (-1, -1),
-            0.7,
-            colors.HexColor("#aeb8c2")
-        ),
-        (
-            "INNERGRID",
-            (0, 0),
-            (-1, -1),
-            0.35,
-            colors.HexColor("#c8d0d8")
-        ),
-        (
             "LINEBELOW",
             (0, 0),
             (-1, 0),
-            1.2,
+            0.8,
+            brand_dark
+        ),
+        (
+            "BACKGROUND",
+            (0, -1),
+            (-1, -1),
+            summary_bg
+        ),
+        (
+            "LINEABOVE",
+            (0, -1),
+            (-1, -1),
+            1.0,
             brand
+        ),
+        (
+            "FONTNAME",
+            (0, -1),
+            (-1, -1),
+            "Helvetica-Bold"
+        ),
+        (
+            "BOX",
+            (0, 0),
+            (-1, -1),
+            0.6,
+            border
         ),
         (
             "VALIGN",
@@ -785,6 +783,24 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             4
         ),
     ]
+    if data["items"]:
+        table_style.append(
+            (
+                "ROWBACKGROUNDS",
+                (0, 1),
+                (-1, -2),
+                [colors.white, row_alt_bg],
+            )
+        )
+        table_style.append(
+            (
+                "LINEBELOW",
+                (0, 1),
+                (-1, -2),
+                0.35,
+                border,
+            )
+        )
     # ---------------------------------------------------------
     # Dynamic alignment.
     # Since columns can disappear, we cannot use fixed indexes
@@ -840,69 +856,6 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         TableStyle(table_style)
     )
     elements.append(items)
-    totals = Table(
-        [totals_row],
-        colWidths=col_widths,
-        hAlign="CENTER",
-    )
-    totals.setStyle(
-        TableStyle([
-            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            (
-                "BOX",
-                (0, 0),
-                (-1, -1),
-                0.7,
-                colors.HexColor("#aeb8c2"),
-            ),
-        ])
-    )
-    if total_label_index is not None:
-        totals.setStyle(
-            TableStyle([
-                (
-                    "ALIGN",
-                    (total_label_index, 0),
-                    (total_label_index, 0),
-                    "LEFT",
-                ),
-            ])
-        )
-    for total_index in (
-        quantity_index,
-        sales_tax_index,
-        value_excl_index,
-    ):
-        if total_index is not None:
-            totals.setStyle(
-                TableStyle([
-                    (
-                        "ALIGN",
-                        (total_index, 0),
-                        (total_index, 0),
-                        "RIGHT",
-                    ),
-                    (
-                        "LINEBEFORE",
-                        (total_index, 0),
-                        (total_index, 0),
-                        0.7,
-                        colors.HexColor("#aeb8c2"),
-                    ),
-                    (
-                        "LINEAFTER",
-                        (total_index, 0),
-                        (total_index, 0),
-                        0.7,
-                        colors.HexColor("#aeb8c2"),
-                    ),
-                ])
-            )
-    elements.append(totals)
     elements.append(Spacer(1, 10))
     # =========================================================
     # SUMMARY
@@ -1021,19 +974,13 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "RIGHT"
         ),
         (
-            "FONTSIZE",
-            (0, 0),
-            (-1, -2),
-            8.2
-        ),
-        (
-            "FONTSIZE",
+            "TEXTCOLOR",
             (0, -1),
             (-1, -1),
-            8.5
+            colors.white
         ),
         (
-            "TEXTCOLOR",
+            "BACKGROUND",
             (0, -1),
             (-1, -1),
             brand_dark
@@ -1055,7 +1002,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "LEFTPADDING",
             (0, 0),
             (-1, -1),
-            10
+            9
         ),
         (
             "RIGHTPADDING",
@@ -1067,19 +1014,31 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             "TOPPADDING",
             (0, 0),
             (-1, -1),
-            5
+            6
         ),
         (
             "BOTTOMPADDING",
             (0, 0),
             (-1, -1),
-            5
+            6
         ),
         (
             "VALIGN",
             (0, 0),
             (-1, -1),
             "MIDDLE"
+        ),
+        (
+            "FONTSIZE",
+            (0, 0),
+            (-1, -2),
+            8.6
+        ),
+        (
+            "FONTSIZE",
+            (0, -1),
+            (-1, -1),
+            10.5
         ),
     ]
     if is_third_schedule_invoice:
@@ -1092,6 +1051,17 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
                 colors.HexColor("#aeb8c2"),
             )
         )
+    summary_heading_style = ParagraphStyle(
+        "SummaryHeading",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9.2,
+        leading=11.0,
+        textColor=brand_dark,
+        alignment=TA_RIGHT,
+        spaceBefore=0,
+        spaceAfter=0,
+    )
     try:
         summary_tbl.setStyle(
             TableStyle(
@@ -1111,6 +1081,10 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         )
     summary_wrap = Table(
         [
+            [
+                "",
+                Paragraph("INVOICE TOTALS", summary_heading_style),
+            ],
             [
                 "",
                 summary_tbl,
