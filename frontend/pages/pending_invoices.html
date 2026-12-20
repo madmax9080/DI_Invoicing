@@ -27,6 +27,12 @@
       <button type="button" class="btn btn-outline-success" id="submitAllPendingInvoices" disabled>
         Submit all (0)
       </button>
+      <button type="button" class="btn btn-outline-danger" id="deleteSelectedPendingInvoices" disabled>
+        Delete selected (0)
+      </button>
+      <button type="button" class="btn btn-danger" id="deleteAllPendingInvoices" disabled>
+        Delete all (0)
+      </button>
       <span id="pendingBulkProgress" class="text-muted" role="status" hidden></span>
     </div>
     <div class="panel-header">
@@ -104,6 +110,26 @@
           </tr>
         </thead>
         <tbody id="pendingSubmissionResultsBody"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="pendingDeletionResults" class="panel-card mt-3" style="display:none;">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Bulk Delete Results</div>
+        <div class="panel-subtitle">Per-invoice deletion status and details</div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Invoice</th>
+            <th>Result</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="pendingDeletionResultsBody"></tbody>
       </table>
     </div>
   </section>

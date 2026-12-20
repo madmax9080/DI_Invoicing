@@ -1,5 +1,5 @@
 import { apiFetch } from "./api.js";
-const ASSET_VERSION = "10.97";
+const ASSET_VERSION = "11.00";
 let allClients = [];
 
 const routes = {
