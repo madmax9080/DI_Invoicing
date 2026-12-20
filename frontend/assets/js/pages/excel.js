@@ -687,7 +687,6 @@ async function validateInvoices() {
         return;
     }
     const btn = document.getElementById("validateExcelBtn");
-    const submitBtn = document.getElementById("submitInvoicesBtn");
     const progress = document.getElementById("validationProgress");
     resetValidationState();
     const invoiceCount = excelInvoices.length;
@@ -737,9 +736,7 @@ async function validateInvoices() {
                 `Validation ended after ${receivedIds.size} of ${invoiceCount} invoices`
             );
         }
-        if (submitBtn) {
-            submitBtn.disabled = !areAllInvoicesValid();
-        }
+        updateSubmitButtonState();
         updateDraftSaveState();
     } catch (err) {
         progress.textContent =
@@ -749,9 +746,20 @@ async function validateInvoices() {
         resetButton(btn, "Validate", "bi-check-circle");
         return;
     }
+    const skippedCount = counts.invalid + counts.pending;
+    const skippedStatusSummary = [
+        counts.invalid ? `${counts.invalid} invalid` : "",
+        counts.pending ? `${counts.pending} pending` : "",
+    ].filter(Boolean).join(" and ");
+    const skippedInvoiceLabel =
+        skippedCount === 1 ? "invoice" : "invoices";
+    const skippedMessage = skippedCount
+        ? `${skippedCount} ${skippedInvoiceLabel} (${skippedStatusSummary}) will be skipped if you submit now.`
+        : "All invoices are valid and ready to submit.";
     progress.textContent =
         `Validation complete: ${counts.valid} valid, `
-        + `${counts.invalid} invalid, ${counts.pending} pending.`;
+        + `${counts.invalid} invalid, ${counts.pending} pending. `
+        + skippedMessage;
     btn.innerHTML = `<i class="bi bi-check-circle"></i> Validated`;
 }
 
@@ -987,6 +995,10 @@ async function submitInvoices() {
         alert("Import Excel first");
         return;
     }
+    if (!areAllInvoicesValidated()) {
+        alert("Validate all invoices first");
+        return;
+    }
     const validInvoices = excelInvoices.filter(i => i.validationStatus === "valid");
     if (!validInvoices.length) {
         alert("No valid invoices to submit");
@@ -1006,7 +1018,7 @@ async function submitInvoices() {
         renderSubmissionReport(validInvoices, results);
     } catch (err) {
         showError(err, "Submission failed");
-        resetButton(btn, "Submit to FBR");
+        updateSubmitButtonState();
         return;
     }
     btn.innerText = "Submitted";
@@ -1020,11 +1032,27 @@ function areAllInvoicesValidated() {
         );
 }
 
-function areAllInvoicesValid() {
-    return excelInvoices.length > 0
-        && excelInvoices.every(invoice =>
-            invoice.validationStatus === "valid"
-        );
+function updateSubmitButtonState() {
+    const button = document.getElementById("submitInvoicesBtn");
+    if (!button) {
+        return;
+    }
+    const validCount = excelInvoices.filter(
+        invoice => invoice.validationStatus === "valid"
+    ).length;
+    const validationComplete = areAllInvoicesValidated();
+    button.disabled = !validationComplete || validCount === 0;
+    if (!validationComplete) {
+        button.innerHTML =
+            `<i class="bi bi-cloud-upload me-1"></i> Submit to FBR`;
+    } else if (validCount === 0) {
+        button.innerHTML =
+            `<i class="bi bi-cloud-upload me-1"></i> No valid invoices`;
+    } else {
+        button.innerHTML =
+            `<i class="bi bi-cloud-upload me-1"></i> `
+            + `Submit ${validCount} valid invoice${validCount === 1 ? "" : "s"}`;
+    }
 }
 
 function updateDraftSaveState() {
@@ -1130,8 +1158,7 @@ function resetValidationState() {
         delete inv.validationStatus;
         delete inv.submissionStatus;
     });
-    const submitBtn = document.getElementById("submitInvoicesBtn");
-    if (submitBtn) submitBtn.disabled = true;
+    updateSubmitButtonState();
     updateDraftSaveState();
 }
 
