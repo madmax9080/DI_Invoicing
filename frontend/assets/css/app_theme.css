@@ -130,15 +130,27 @@
 }
 
 .main #appContent .buyer-page-shell .edit-buyer-btn,
-.main #appContent .buyer-page-shell .delete-buyer-btn,
-.main #appContent .reports-container .cancel-btn,
-.main #appContent .reports-container .delete-btn,
-.main #appContent .reports-container .download-pdf {
+.main #appContent .buyer-page-shell .delete-buyer-btn {
     display: inline-flex;
     width: 26px;
     min-width: 26px;
     height: 26px;
     min-height: 26px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.main #appContent .reports-container .edit-btn,
+.main #appContent .reports-container .cancel-btn,
+.main #appContent .reports-container .delete-btn,
+.main #appContent .reports-container .download-pdf {
+    display: inline-flex;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
     justify-content: center;
     padding: 0;
@@ -186,15 +198,6 @@
 .main #appContent .reports-container .report-row-actions > .retry-btn i {
     color: inherit;
     font-size: 0.75rem;
-}
-
-.main #appContent .reports-container .table-wrapper .donezo-table .btn {
-    box-sizing: border-box;
-    width: 64px;
-    min-width: 64px;
-    height: 30px;
-    min-height: 30px;
-    padding: 0;
 }
 
 .main #appContent .buyer-page-shell .edit-buyer-btn i,
