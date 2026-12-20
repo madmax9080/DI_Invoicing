@@ -1,17 +1,18 @@
 import { showToast } from "../toast.js";
 import { apiFetch } from "../api.js";
 import { loadProvinces, loadDocumentTypes, loadSaleTypes, loadHSCodes } from "../reference.js"
-import { resetSelect, disableSelect, enableSelect } from "../utils.js?v=10";
-import { initDynamicBindings } from "../utils.js?v=10";
-import { getItemInputValues } from "../utils.js?v=10";
-import { syncInvoiceMeta } from "../utils.js?v=10";
-import { computeItemTotals } from "../utils.js?v=10";
-import { normalizeItem } from "../utils.js?v=10";
-import { validateItem } from "../utils.js?v=10";
-import { formatAmount } from "../utils.js?v=10";
+import { resetSelect, disableSelect, enableSelect } from "../utils.js?v=11";
+import { initDynamicBindings } from "../utils.js?v=11";
+import { getItemInputValues } from "../utils.js?v=11";
+import { syncInvoiceMeta } from "../utils.js?v=11";
+import { computeItemTotals } from "../utils.js?v=11";
+import { normalizeItem } from "../utils.js?v=11";
+import { validateItem } from "../utils.js?v=11";
+import { formatAmount } from "../utils.js?v=11";
+import { syncItemRateAndValue } from "../utils.js?v=11";
 import { getProvinceTextById } from "../provinces.js";
-import { buyerTaxState } from "../utils.js?v=10";
-import { applyAutoFurtherTax } from "../utils.js?v=10";
+import { buyerTaxState } from "../utils.js?v=11";
+import { applyAutoFurtherTax } from "../utils.js?v=11";
 import { BuyerService } from "../services/buyer_service.js";
 
 let currentItems = [];
@@ -834,6 +835,9 @@ function editItem(index) {
     $("#fixedNotifiedValueOrRetailPrice").val(item.fixedNotifiedValueOrRetailPrice);
     $("#salesTaxApplicable").val(Number(item.salesTaxApplicable).toFixed(2));
     $("#totalValues").val(Number(item.totalValues).toFixed(2));
+    if (String(item.saleTypeLabel || "").toLowerCase().includes("3rd schedule")) {
+        syncItemRateAndValue("saleType");
+    }
     $("#addItemBtn")
         .text("Update Item")
         .removeClass("btn-primary")

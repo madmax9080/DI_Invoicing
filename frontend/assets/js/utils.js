@@ -40,6 +40,12 @@ function num(val, fallback = 0) {
     return Number.isFinite(n) ? n : fallback;
 }
 
+function isThirdSchedule(saleTypeText) {
+    return String(saleTypeText || "")
+        .toLowerCase()
+        .includes("3rd schedule");
+}
+
 export function normalizeItem(raw) {
     return {
         ...raw,
@@ -136,6 +142,10 @@ export function getItemInputValues() {
     const selectedRate = $("#rate option:selected");
     const saleTypeText = $("#saleType").select2("data")[0]?.text || "";
     const rateValue = Number(selectedRate.attr("data-rate-value"));
+    const quantity = parseFloat($("#quantity").val());
+    const retailPrice = parseFloat(
+        $("#fixedNotifiedValueOrRetailPrice").val()
+    );
     const optionalFBRField = (val) => val ? parseFloat(val) : "";
     const sroSelect = document.getElementById("sroSchedule");
     const sroItemSelect = document.getElementById("sroItem");
@@ -154,12 +164,14 @@ export function getItemInputValues() {
         productDescription: $("#productDescription").val().trim(),
         uomId: $("#uoM").val() || "",
         uomText: $("#uoM option:selected").text(),
-        quantity: parseFloat($("#quantity").val()),
+        quantity,
         valueSalesExcludingST: parseFloat($("#valueSalesExcludingST").val()),
         rateId: selectedRate.val(),
         rateValue,
         rateLabel: selectedRate.text(), 
-        itemRate: parseFloat($("#itemRate").val()),
+        itemRate: isThirdSchedule(saleTypeText) && quantity > 0
+            ? Number((retailPrice / quantity).toFixed(2))
+            : parseFloat($("#itemRate").val()),
         saleTypeId: $("#saleType").val(),
         saleTypeLabel:
             ReferenceCache.saleTypes[$("#saleType").val()] ||
@@ -216,10 +228,33 @@ export function syncItemRateAndValue(source) {
     const quantityRaw = $("#quantity").val().trim();
     const rateRaw = $("#itemRate").val().trim();
     const valueRaw = $("#valueSalesExcludingST").val().trim();
+    const saleTypeText =
+        $("#saleType").select2("data")[0]?.text || "";
 
     const quantity = Number(quantityRaw);
     const rate = Number(rateRaw);
     const value = Number(valueRaw);
+
+    if (isThirdSchedule(saleTypeText)) {
+        const retailRaw = $("#fixedNotifiedValueOrRetailPrice").val().trim();
+        const retailPrice = Number(retailRaw);
+        $("#itemRate").val(
+            quantity > 0 &&
+                retailRaw !== "" &&
+                Number.isFinite(retailPrice)
+                ? (retailPrice / quantity).toFixed(2)
+                : ""
+        );
+        if (source === "value") {
+            itemValueFirstMode = true;
+        }
+        if (buyerTaxState.autoMode) {
+            applyAutoFurtherTax();
+        } else {
+            recalcItemTotals();
+        }
+        return;
+    }
 
     // ---------------------------------------------------------
     // USER ENTERED RATE
@@ -359,7 +394,6 @@ export function initDynamicBindings() {
         "#fedPayable",
         "#discount",
         "#salesTaxWithheldAtSource",
-        "#fixedNotifiedValueOrRetailPrice",
     ];
     RECALC_FIELDS.forEach(selector => {
         $(document)
@@ -369,6 +403,16 @@ export function initDynamicBindings() {
     $(document)
         .off("change", "#rate", recalcItemTotals)
         .on("change", "#rate", recalcItemTotals);
+    $(document)
+        .off("change.itemSaleType", "#saleType")
+        .on("change.itemSaleType", "#saleType", function () {
+            syncItemRateAndValue("saleType");
+        });
+    $(document)
+        .off("input.itemRetailPrice", "#fixedNotifiedValueOrRetailPrice")
+        .on("input.itemRetailPrice", "#fixedNotifiedValueOrRetailPrice", function () {
+            syncItemRateAndValue("retailPrice");
+        });
     $(document)
     .off("input.itemRate", "#itemRate")
     .on("input.itemRate", "#itemRate", function () {
