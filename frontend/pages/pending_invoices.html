@@ -3,7 +3,7 @@
     <div>
       <div class="hero-chip">Pending Invoices</div>
       <h2>Review invoices saved as drafts before final submission.</h2>
-      <p>View your pending invoice drafts, download draft PDFs, or remove drafts that are no longer needed.</p>
+      <p>Review your pending invoice drafts, select invoices to submit to FBR, download PDFs, or remove drafts you no longer need.</p>
     </div>
   </section>
   <section class="panel-card">
@@ -15,6 +15,19 @@
       <div class="text-end">
         <span class="badge bg-info text-dark" id="pendingInvoiceCount">0</span>
       </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="d-inline-flex align-items-center gap-2 mb-0">
+        <input type="checkbox" id="selectAllPendingInvoices" aria-label="Select all pending invoices">
+        <span>Select all</span>
+      </label>
+      <button type="button" class="btn btn-success" id="submitSelectedPendingInvoices" disabled>
+        Submit selected (0)
+      </button>
+      <button type="button" class="btn btn-outline-success" id="submitAllPendingInvoices" disabled>
+        Submit all (0)
+      </button>
+      <span id="pendingBulkProgress" class="text-muted" role="status" hidden></span>
     </div>
     <div class="panel-header">
       <div class="panel-title">Pending Invoice Totals</div>
@@ -42,6 +55,7 @@
         <table class="table table-sm erp-table table-bordered align-middle">
           <thead>
               <tr>
+                  <th>Select</th>
                   <th>#</th>
                   <th>Actions</th>
                   <th>Date</th>
@@ -69,6 +83,27 @@
               </tr>
           </thead>
           <tbody id="pendingInvoicesTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="pendingSubmissionResults" class="panel-card mt-3" style="display:none;">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Bulk Submission Results</div>
+        <div class="panel-subtitle">Per-invoice submission status and response details</div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Invoice</th>
+            <th>Result</th>
+            <th>FBR Invoice No.</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="pendingSubmissionResultsBody"></tbody>
       </table>
     </div>
   </section>

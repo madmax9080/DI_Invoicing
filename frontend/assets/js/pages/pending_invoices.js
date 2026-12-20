@@ -2,6 +2,12 @@ import { apiFetch } from "../api.js";
 import { showToast } from "../toast.js";
 
 let pendingInvoices = [];
+let selectedPendingInvoiceIds = new Set();
+let pendingSubmissionRows = new Map();
+let activeSubmissionIds = new Set();
+let isBulkSubmitting = false;
+
+const PENDING_SUBMISSION_CONCURRENCY = 2;
 
 function formatDate(value) {
     if (!value) return "-";
@@ -36,6 +42,14 @@ async function loadPendingInvoices() {
             skip += page.length;
         } while (page.length === limit);
         pendingInvoices = invoices;
+        const pendingIds = new Set(
+            invoices.map(invoice => String(invoice.id))
+        );
+        selectedPendingInvoiceIds.forEach(id => {
+            if (!pendingIds.has(id)) {
+                selectedPendingInvoiceIds.delete(id);
+            }
+        });
         renderTable();
     } catch (err) {
         console.error("Failed to load pending invoices", err);
@@ -53,56 +67,68 @@ async function downloadDraft(invoiceId, buyerBusinessName) {
     }
 }
 
+function buildPendingInvoicePayload(invoice) {
+    return {
+        internalInvoiceNo: invoice.internal_invoice_no,
+        invoiceType: invoice.invoiceType,
+        invoiceDate: invoice.invoiceDate,
+        invoiceRefNo: invoice.invoiceRefNo || "",
+        sellerNTNCNIC: invoice.sellerNTNCNIC,
+        sellerSTRN: invoice.sellerSTRN,
+        sellerBusinessName: invoice.sellerBusinessName,
+        sellerProvince: invoice.sellerProvince,
+        sellerAddress: invoice.sellerAddress,
+        buyerNTNCNIC: invoice.buyerNTNCNIC,
+        buyerSTRN: invoice.buyerSTRN,
+        buyerBusinessName: invoice.buyerBusinessName,
+        buyerProvince: invoice.buyerProvince,
+        buyerAddress: invoice.buyerAddress,
+        buyerRegistrationType: invoice.buyerRegistrationType,
+        items: (invoice.items || []).map(item => ({
+            hsCode: item.hsCode,
+            productDescription: item.productDescription,
+            rate: item.rate,
+            itemRate: Number(item.itemRate) || 0,
+            uoM: item.uom,
+            quantity: item.quantity,
+            valueSalesExcludingST: item.valueSalesExcludingST,
+            salesTaxApplicable: item.salesTaxApplicable,
+            totalValues: item.totalValues,
+            fixedNotifiedValueOrRetailPrice: item.fixedNotifiedValueOrRetailPrice,
+            salesTaxWithheldAtSource: item.salesTaxWithheldAtSource,
+            furtherTax: item.furtherTax,
+            extraTax: item.extraTax,
+            fedPayable: item.fedPayable,
+            discount: item.discount,
+            tax236HRate: item.tax236HRate,
+            tax236H: item.tax236H,
+            saleType: item.saleType,
+            sroScheduleNo: item.sroScheduleNo,
+            sroItemSerialNo: item.sroItemSerialNo
+        }))
+    };
+}
+
+async function postPendingInvoice(invoice) {
+    return apiFetch("/invoices/post", {
+        method: "POST",
+        body: buildPendingInvoicePayload(invoice)
+    });
+}
+
 async function submitDraft(invoiceId) {
+    const activeId = String(invoiceId);
+    if (isBulkSubmitting || activeSubmissionIds.has(activeId)) {
+        return;
+    }
+    const invoice = pendingInvoices.find(item => item.id === invoiceId);
+    if (!invoice) {
+        return;
+    }
+    activeSubmissionIds.add(activeId);
+    updatePendingBulkControls();
     try {
-        const invoice = pendingInvoices.find(item => item.id === invoiceId);
-        console.log(invoice);
-        if (!invoice) {
-            return;
-        }
-        const payload = {
-            internalInvoiceNo: invoice.internal_invoice_no,
-            invoiceType: invoice.invoiceType,
-            invoiceDate: invoice.invoiceDate,
-            invoiceRefNo: invoice.invoiceRefNo || "",
-            sellerNTNCNIC: invoice.sellerNTNCNIC,
-            sellerSTRN: invoice.sellerSTRN,
-            sellerBusinessName: invoice.sellerBusinessName,
-            sellerProvince: invoice.sellerProvince,
-            sellerAddress: invoice.sellerAddress,
-            buyerNTNCNIC: invoice.buyerNTNCNIC,
-            buyerSTRN: invoice.buyerSTRN,
-            buyerBusinessName: invoice.buyerBusinessName,
-            buyerProvince: invoice.buyerProvince,
-            buyerAddress: invoice.buyerAddress,
-            buyerRegistrationType: invoice.buyerRegistrationType,
-            items: (invoice.items || []).map(item => ({
-                hsCode: item.hsCode,
-                productDescription: item.productDescription,
-                rate: item.rate,
-                itemRate: Number(item.itemRate) || 0,
-                uoM: item.uom,
-                quantity: item.quantity,
-                valueSalesExcludingST: item.valueSalesExcludingST,
-                salesTaxApplicable: item.salesTaxApplicable,
-                totalValues: item.totalValues,
-                fixedNotifiedValueOrRetailPrice: item.fixedNotifiedValueOrRetailPrice,
-                salesTaxWithheldAtSource: item.salesTaxWithheldAtSource,
-                furtherTax: item.furtherTax,
-                extraTax: item.extraTax,
-                fedPayable: item.fedPayable,
-                discount: item.discount,
-                tax236HRate: item.tax236HRate,
-                tax236H: item.tax236H,
-                saleType: item.saleType,
-                sroScheduleNo: item.sroScheduleNo,
-                sroItemSerialNo: item.sroItemSerialNo
-            }))
-        };
-        const response = await apiFetch("/invoices/post", {
-            method: "POST",
-            body: payload
-        });
+        const response = await postPendingInvoice(invoice);
         if (response?.status === "success") {
             showToast(`Invoice submitted successfully. FBR No: ${response.fbrInvoiceNumber}`, "success", "Invoice Submitted");
             await loadPendingInvoices();
@@ -119,6 +145,180 @@ async function submitDraft(invoiceId) {
         }
     } catch (err) {
         showToast(err.message || "Submission failed", "danger", "Submission Failed");
+    } finally {
+        activeSubmissionIds.delete(activeId);
+        updatePendingBulkControls();
+    }
+}
+
+function getPendingSubmissionOutcome(response, error) {
+    if (error) {
+        return {
+            status: "Failed",
+            fbrInvoiceNumber: "-",
+            details: error.message || "Submission failed",
+            kind: "failed",
+        };
+    }
+    if (response?.status === "success") {
+        return {
+            status: "Submitted",
+            fbrInvoiceNumber: response.fbrInvoiceNumber || "-",
+            details: "Invoice submitted successfully.",
+            kind: "success",
+        };
+    }
+    if (response?.status === "invalid") {
+        const validation = response?.fbr_response?.validationResponse || {};
+        const itemStatuses = Array.isArray(validation.invoiceStatuses)
+            ? validation.invoiceStatuses
+            : [];
+        const itemErrors = itemStatuses
+            .filter(item => item.status === "Invalid")
+            .map(item => `Item ${item.itemSNo}: ${item.error}`)
+            .join("; ");
+        return {
+            status: "Invalid",
+            fbrInvoiceNumber: "-",
+            details: validation.error || itemErrors || "Invoice rejected by FBR",
+            kind: "invalid",
+        };
+    }
+    if (response?.status === "already_posted") {
+        return {
+            status: "Already posted",
+            fbrInvoiceNumber: response.fbrInvoiceNumber || "-",
+            details: "Invoice was already submitted.",
+            kind: "alreadyPosted",
+        };
+    }
+    return {
+        status: "Failed",
+        fbrInvoiceNumber: "-",
+        details: response?.message || response?.error || "Unexpected submission response",
+        kind: "failed",
+    };
+}
+
+function renderPendingSubmissionResults(invoices) {
+    const section = document.getElementById("pendingSubmissionResults");
+    const tbody = document.getElementById("pendingSubmissionResultsBody");
+    pendingSubmissionRows = new Map();
+    tbody.replaceChildren();
+    invoices.forEach(invoice => {
+        const row = document.createElement("tr");
+        const invoiceCell = document.createElement("td");
+        invoiceCell.textContent =
+            invoice.internal_invoice_no || String(invoice.id);
+        const statusCell = document.createElement("td");
+        statusCell.textContent = "Queued";
+        const fbrNumberCell = document.createElement("td");
+        fbrNumberCell.textContent = "-";
+        const detailsCell = document.createElement("td");
+        detailsCell.textContent = "Waiting to submit.";
+        row.append(invoiceCell, statusCell, fbrNumberCell, detailsCell);
+        tbody.appendChild(row);
+        pendingSubmissionRows.set(String(invoice.id), {
+            statusCell,
+            fbrNumberCell,
+            detailsCell,
+        });
+    });
+    section.style.display = "block";
+}
+
+function updatePendingSubmissionResult(invoice, outcome) {
+    const cells = pendingSubmissionRows.get(String(invoice.id));
+    if (!cells) {
+        return;
+    }
+    cells.statusCell.textContent = outcome.status;
+    cells.fbrNumberCell.textContent = outcome.fbrInvoiceNumber;
+    cells.detailsCell.textContent = outcome.details;
+}
+
+async function submitPendingInvoices(invoices, selectionLabel) {
+    if (isBulkSubmitting || activeSubmissionIds.size > 0 || !invoices.length) {
+        return;
+    }
+    const invoiceLabel = invoices.length === 1 ? "invoice" : "invoices";
+    const confirmed = window.confirm(
+        `Submit ${invoices.length} ${selectionLabel} ${invoiceLabel} to FBR?`
+    );
+    if (!confirmed) {
+        return;
+    }
+
+    isBulkSubmitting = true;
+    const progress = document.getElementById("pendingBulkProgress");
+    const counts = {
+        success: 0,
+        invalid: 0,
+        alreadyPosted: 0,
+        failed: 0,
+    };
+    let completed = 0;
+    let nextIndex = 0;
+    progress.hidden = false;
+    progress.textContent = `Submitting 0 of ${invoices.length} invoices...`;
+    renderPendingSubmissionResults(invoices);
+    updatePendingBulkControls();
+
+    async function submitNext() {
+        while (nextIndex < invoices.length) {
+            const invoice = invoices[nextIndex++];
+            const cells = pendingSubmissionRows.get(String(invoice.id));
+            if (cells) {
+                cells.statusCell.textContent = "Submitting";
+                cells.detailsCell.textContent = "Sending invoice to FBR.";
+            }
+            try {
+                const response = await postPendingInvoice(invoice);
+                const outcome = getPendingSubmissionOutcome(response);
+                counts[outcome.kind]++;
+                updatePendingSubmissionResult(invoice, outcome);
+            } catch (error) {
+                const outcome = getPendingSubmissionOutcome(null, error);
+                counts[outcome.kind]++;
+                updatePendingSubmissionResult(invoice, outcome);
+            }
+            completed++;
+            progress.textContent =
+                `Submitting ${completed} of ${invoices.length} invoices...`;
+        }
+    }
+
+    try {
+        const workerCount = Math.min(
+            PENDING_SUBMISSION_CONCURRENCY,
+            invoices.length
+        );
+        await Promise.all(
+            Array.from({ length: workerCount }, () => submitNext())
+        );
+        progress.textContent =
+            `Complete: ${counts.success} submitted, `
+            + `${counts.invalid} invalid, `
+            + `${counts.alreadyPosted} already posted, `
+            + `${counts.failed} failed.`;
+        const hasErrors = counts.invalid > 0 || counts.failed > 0;
+        showToast(
+            progress.textContent,
+            hasErrors ? "warning" : "success",
+            "Bulk Submission Complete"
+        );
+        await loadPendingInvoices();
+    } catch (error) {
+        progress.textContent =
+            "Bulk submission stopped unexpectedly. Review the results below before retrying.";
+        showToast(
+            error.message || "Bulk submission failed",
+            "danger",
+            "Bulk Submission Failed"
+        );
+    } finally {
+        isBulkSubmitting = false;
+        updatePendingBulkControls();
     }
 }
 
@@ -229,11 +429,12 @@ function renderTable() {
     if (!pendingInvoices.length) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="22" class="text-center text-muted py-4">
+                <td colspan="25" class="text-center text-muted py-4">
                     No pending invoices found.
                 </td>
             </tr>
         `;
+        updatePendingBulkControls();
         return;
     }
     let rowNo = 1;
@@ -241,6 +442,14 @@ function renderTable() {
         if (!invoice.items || invoice.items.length === 0) {
             tbody.innerHTML += `
                 <tr>
+                    <td>
+                        <input
+                            type="checkbox"
+                            class="pending-invoice-select"
+                            data-id="${invoice.id}"
+                            ${selectedPendingInvoiceIds.has(String(invoice.id)) ? "checked" : ""}
+                            aria-label="Select pending invoice">
+                    </td>
                     <td>${rowNo++}</td>
                     <td class="text-nowrap">
                       <div class="d-inline-flex align-items-center gap-1">
@@ -282,7 +491,7 @@ function renderTable() {
                     <td>${formatDate(invoice.invoiceDate)}</td>
                     <td>${invoice.internal_invoice_no || "-"}</td>
                     <td>${invoice.buyerBusinessName || "-"}</td>
-                    <td colspan="17" class="text-center text-muted">
+                    <td colspan="19" class="text-center text-muted">
                         No Items
                     </td>
                 </tr>
@@ -292,6 +501,20 @@ function renderTable() {
         invoice.items.forEach((item, itemIndex) => {
             tbody.innerHTML += `
                 <tr>
+                    <td>
+                        ${
+                            itemIndex === 0
+                                ? `
+                        <input
+                            type="checkbox"
+                            class="pending-invoice-select"
+                            data-id="${invoice.id}"
+                            ${selectedPendingInvoiceIds.has(String(invoice.id)) ? "checked" : ""}
+                            aria-label="Select pending invoice">
+                        `
+                                : ""
+                        }
+                    </td>
                     <td>${rowNo++}</td>
                     <td class="text-nowrap">
                         ${
@@ -378,6 +601,88 @@ function renderTable() {
             `;
         });
     });
+    updatePendingBulkControls();
+}
+
+function updatePendingBulkControls() {
+    const pendingIds = pendingInvoices.map(
+        invoice => String(invoice.id)
+    );
+    const selectedCount = pendingIds.filter(
+        id => selectedPendingInvoiceIds.has(id)
+    ).length;
+    const selectAll = document.getElementById("selectAllPendingInvoices");
+    const submitSelected =
+        document.getElementById("submitSelectedPendingInvoices");
+    const submitAll =
+        document.getElementById("submitAllPendingInvoices");
+    const controlsDisabled =
+        isBulkSubmitting || activeSubmissionIds.size > 0;
+
+    if (selectAll) {
+        selectAll.checked =
+            pendingIds.length > 0 && selectedCount === pendingIds.length;
+        selectAll.indeterminate =
+            selectedCount > 0 && selectedCount < pendingIds.length;
+        selectAll.disabled = pendingIds.length === 0 || controlsDisabled;
+    }
+    if (submitSelected) {
+        submitSelected.disabled =
+            selectedCount === 0 || controlsDisabled;
+        submitSelected.textContent =
+            `Submit selected (${selectedCount})`;
+    }
+    if (submitAll) {
+        submitAll.disabled =
+            pendingIds.length === 0 || controlsDisabled;
+        submitAll.textContent =
+            `Submit all (${pendingIds.length})`;
+    }
+    document.querySelectorAll(".pending-invoice-select").forEach(input => {
+        input.disabled = controlsDisabled;
+    });
+    document.querySelectorAll(".pending-invoice-action").forEach(button => {
+        button.disabled = controlsDisabled;
+    });
+}
+
+function handlePendingInvoiceSelectionChange(event) {
+    const checkbox = event.target.closest(".pending-invoice-select");
+    if (!checkbox) {
+        return;
+    }
+    const invoiceId = String(checkbox.dataset.id);
+    if (checkbox.checked) {
+        selectedPendingInvoiceIds.add(invoiceId);
+    } else {
+        selectedPendingInvoiceIds.delete(invoiceId);
+    }
+    updatePendingBulkControls();
+}
+
+function handleSelectAllPendingInvoicesChange(event) {
+    if (event.target.checked) {
+        pendingInvoices.forEach(invoice => {
+            selectedPendingInvoiceIds.add(String(invoice.id));
+        });
+    } else {
+        selectedPendingInvoiceIds.clear();
+    }
+    document.querySelectorAll(".pending-invoice-select").forEach(input => {
+        input.checked = event.target.checked;
+    });
+    updatePendingBulkControls();
+}
+
+function submitSelectedPendingInvoices() {
+    const selected = pendingInvoices.filter(invoice =>
+        selectedPendingInvoiceIds.has(String(invoice.id))
+    );
+    submitPendingInvoices(selected, "selected");
+}
+
+function submitAllPendingInvoices() {
+    submitPendingInvoices(pendingInvoices, "pending");
 }
 
 function renderItemsTable(invoice) {
@@ -403,9 +708,9 @@ function renderItemsTable(invoice) {
 
 export async function initPendingInvoices() {
     await loadPendingInvoices();
-    document
-    .getElementById("pendingInvoicesTableBody")
-    .addEventListener("click", async (event) => {
+    const tbody = document.getElementById("pendingInvoicesTableBody");
+    tbody.addEventListener("change", handlePendingInvoiceSelectionChange);
+    tbody.addEventListener("click", async (event) => {
         const button = event.target.closest("button");
         if (!button) return;
         const id = Number(button.dataset.id);
@@ -426,6 +731,15 @@ export async function initPendingInvoices() {
             return;
         }
     });
+    document
+        .getElementById("selectAllPendingInvoices")
+        .addEventListener("change", handleSelectAllPendingInvoicesChange);
+    document
+        .getElementById("submitSelectedPendingInvoices")
+        .addEventListener("click", submitSelectedPendingInvoices);
+    document
+        .getElementById("submitAllPendingInvoices")
+        .addEventListener("click", submitAllPendingInvoices);
 }
 
 export function destroyPendingInvoices() {
@@ -433,4 +747,17 @@ export function destroyPendingInvoices() {
     if (tbody) {
         tbody.replaceWith(tbody.cloneNode(false));
     }
+    document
+        .getElementById("selectAllPendingInvoices")
+        ?.removeEventListener("change", handleSelectAllPendingInvoicesChange);
+    document
+        .getElementById("submitSelectedPendingInvoices")
+        ?.removeEventListener("click", submitSelectedPendingInvoices);
+    document
+        .getElementById("submitAllPendingInvoices")
+        ?.removeEventListener("click", submitAllPendingInvoices);
+    pendingInvoices = [];
+    selectedPendingInvoiceIds.clear();
+    pendingSubmissionRows.clear();
+    activeSubmissionIds.clear();
 }
