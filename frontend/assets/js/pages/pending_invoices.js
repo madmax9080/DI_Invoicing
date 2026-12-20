@@ -765,7 +765,7 @@ function renderTable() {
                     <td>
                         ${
                             Number(item.tax236HRate || 0) > 0
-                                ? `${Number(item.tax236HRate).toFixed(2)}%<br><small>${Number(item.tax236H || 0).toFixed(2)}</small>`
+                                ? `${Number(item.tax236HRate).toFixed(2)}% / ${Number(item.tax236H || 0).toFixed(2)}`
                                 : "-"
                         }
                     </td>

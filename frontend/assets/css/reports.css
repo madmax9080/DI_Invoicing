@@ -832,6 +832,10 @@
     text-align: center;
 }
 
+.pending-invoices-page .invoice-table-shell .erp-table tbody td {
+    white-space: nowrap;
+}
+
 .pending-invoices-page #selectAllPendingInvoices,
 .pending-invoices-page .pending-invoice-select {
     width: 16px;
