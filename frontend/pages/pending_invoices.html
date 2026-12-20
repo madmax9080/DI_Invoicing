@@ -16,25 +16,6 @@
         <span class="badge bg-info text-dark" id="pendingInvoiceCount">0</span>
       </div>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <label class="d-inline-flex align-items-center gap-2 mb-0">
-        <input type="checkbox" id="selectAllPendingInvoices" aria-label="Select all pending invoices">
-        <span>Select all</span>
-      </label>
-      <button type="button" class="btn btn-success" id="submitSelectedPendingInvoices" disabled>
-        Submit selected (0)
-      </button>
-      <button type="button" class="btn btn-outline-success" id="submitAllPendingInvoices" disabled>
-        Submit all (0)
-      </button>
-      <button type="button" class="btn btn-outline-danger" id="deleteSelectedPendingInvoices" disabled>
-        Delete selected (0)
-      </button>
-      <button type="button" class="btn btn-danger" id="deleteAllPendingInvoices" disabled>
-        Delete all (0)
-      </button>
-      <span id="pendingBulkProgress" class="text-muted" role="status" hidden></span>
-    </div>
     <div class="panel-header">
       <div class="panel-title">Pending Invoice Totals</div>
     </div>
@@ -56,12 +37,44 @@
         <small>Total Values</small>
       </div>
     </div>
+    <div class="pending-bulk-toolbar">
+      <div class="pending-bulk-selection">
+        <div id="pendingSelectedCount" class="pending-bulk-selection-count">0 selected</div>
+        <div class="pending-bulk-selection-help">Choose invoices using the checkboxes in the first column.</div>
+      </div>
+      <div class="pending-bulk-actions">
+        <div class="pending-bulk-action-group" role="group" aria-label="Submission actions">
+          <button type="button" class="btn btn-success" id="submitSelectedPendingInvoices" disabled>
+            <i class="bi bi-send me-1" aria-hidden="true"></i>
+            Submit selected (<span id="submitSelectedCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-outline-success" id="submitAllPendingInvoices" disabled>
+            <i class="bi bi-send-fill me-1" aria-hidden="true"></i>
+            Submit all (<span id="submitAllCount">0</span>)
+          </button>
+        </div>
+        <span class="pending-bulk-action-divider" aria-hidden="true"></span>
+        <div class="pending-bulk-action-group" role="group" aria-label="Deletion actions">
+          <button type="button" class="btn btn-outline-danger" id="deleteSelectedPendingInvoices" disabled>
+            <i class="bi bi-trash me-1" aria-hidden="true"></i>
+            Delete selected (<span id="deleteSelectedCount">0</span>)
+          </button>
+          <button type="button" class="btn btn-danger" id="deleteAllPendingInvoices" disabled>
+            <i class="bi bi-trash-fill me-1" aria-hidden="true"></i>
+            Delete all (<span id="deleteAllCount">0</span>)
+          </button>
+        </div>
+      </div>
+      <span id="pendingBulkProgress" class="pending-bulk-progress" role="status" hidden></span>
+    </div>
     <div class="table-responsive invoice-table-shell">
       <!-- <table class="table table-sm erp-table table-bordered align-middle"> -->
         <table class="table table-sm erp-table table-bordered align-middle">
           <thead>
               <tr>
-                  <th>Select</th>
+                  <th class="pending-select-column">
+                    <input type="checkbox" id="selectAllPendingInvoices" aria-label="Select all pending invoices" title="Select all">
+                  </th>
                   <th>#</th>
                   <th>Actions</th>
                   <th>Date</th>
@@ -92,46 +105,29 @@
       </table>
     </div>
   </section>
-  <section id="pendingSubmissionResults" class="panel-card mt-3" style="display:none;">
-    <div class="panel-header">
+  <details id="pendingBulkResults" class="pending-bulk-results panel-card mt-3" hidden>
+    <summary class="pending-bulk-results-summary">
       <div>
-        <div class="panel-title">Bulk Submission Results</div>
-        <div class="panel-subtitle">Per-invoice submission status and response details</div>
+        <div id="pendingBulkResultsTitle" class="panel-title">Latest bulk operation</div>
+        <div id="pendingBulkResultsSummary" class="panel-subtitle">Results will appear here after an operation.</div>
+      </div>
+      <span id="pendingBulkResultsCount" class="badge rounded-pill text-bg-secondary">0 invoices</span>
+    </summary>
+    <div class="pending-bulk-results-body">
+      <div class="table-responsive pending-bulk-results-table">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Result</th>
+              <th id="pendingBulkReferenceHeader">FBR Invoice No.</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="pendingBulkResultsBody"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th>Invoice</th>
-            <th>Result</th>
-            <th>FBR Invoice No.</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody id="pendingSubmissionResultsBody"></tbody>
-      </table>
-    </div>
-  </section>
-  <section id="pendingDeletionResults" class="panel-card mt-3" style="display:none;">
-    <div class="panel-header">
-      <div>
-        <div class="panel-title">Bulk Delete Results</div>
-        <div class="panel-subtitle">Per-invoice deletion status and details</div>
-      </div>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th>Invoice</th>
-            <th>Result</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody id="pendingDeletionResultsBody"></tbody>
-      </table>
-    </div>
-  </section>
+  </details>
 </div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index: 1100;"></div>

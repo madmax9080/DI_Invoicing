@@ -3,8 +3,7 @@ import { showToast } from "../toast.js";
 
 let pendingInvoices = [];
 let selectedPendingInvoiceIds = new Set();
-let pendingSubmissionRows = new Map();
-let pendingDeletionRows = new Map();
+let pendingBulkResultRows = new Map();
 let activeSubmissionIds = new Set();
 let activeDeletionIds = new Set();
 let isBulkOperationRunning = false;
@@ -218,41 +217,82 @@ function getPendingSubmissionOutcome(response, error) {
     };
 }
 
-function renderPendingSubmissionResults(invoices) {
-    const section = document.getElementById("pendingSubmissionResults");
-    const tbody = document.getElementById("pendingSubmissionResultsBody");
-    pendingSubmissionRows = new Map();
+function renderPendingBulkResults(invoices, operation) {
+    const section = document.getElementById("pendingBulkResults");
+    const title = document.getElementById("pendingBulkResultsTitle");
+    const summary = document.getElementById("pendingBulkResultsSummary");
+    const count = document.getElementById("pendingBulkResultsCount");
+    const referenceHeader =
+        document.getElementById("pendingBulkReferenceHeader");
+    const tbody = document.getElementById("pendingBulkResultsBody");
+    const hasReference = operation === "submission";
+    pendingBulkResultRows = new Map();
     tbody.replaceChildren();
+    title.textContent = hasReference
+        ? "Bulk submission results"
+        : "Bulk deletion results";
+    summary.textContent = "Preparing invoice results...";
+    count.textContent =
+        `${invoices.length} ${invoices.length === 1 ? "invoice" : "invoices"}`;
+    referenceHeader.hidden = !hasReference;
     invoices.forEach(invoice => {
         const row = document.createElement("tr");
         const invoiceCell = document.createElement("td");
         invoiceCell.textContent =
             invoice.internal_invoice_no || String(invoice.id);
         const statusCell = document.createElement("td");
-        statusCell.textContent = "Queued";
+        const statusBadge = document.createElement("span");
+        statusBadge.className = "badge text-bg-secondary pending-result-badge";
+        statusBadge.textContent = "Queued";
+        statusCell.appendChild(statusBadge);
         const fbrNumberCell = document.createElement("td");
         fbrNumberCell.textContent = "-";
+        fbrNumberCell.hidden = !hasReference;
         const detailsCell = document.createElement("td");
-        detailsCell.textContent = "Waiting to submit.";
+        detailsCell.textContent = "Waiting for operation.";
         row.append(invoiceCell, statusCell, fbrNumberCell, detailsCell);
         tbody.appendChild(row);
-        pendingSubmissionRows.set(String(invoice.id), {
-            statusCell,
+        pendingBulkResultRows.set(String(invoice.id), {
+            statusBadge,
             fbrNumberCell,
             detailsCell,
         });
     });
-    section.style.display = "block";
+    section.hidden = false;
+    section.open = true;
 }
 
-function updatePendingSubmissionResult(invoice, outcome) {
-    const cells = pendingSubmissionRows.get(String(invoice.id));
+function updatePendingBulkResult(invoice, outcome) {
+    const cells = pendingBulkResultRows.get(String(invoice.id));
     if (!cells) {
         return;
     }
-    cells.statusCell.textContent = outcome.status;
+    const statusClasses = {
+        processing: "badge text-bg-primary pending-result-badge",
+        success: "badge text-bg-success pending-result-badge",
+        invalid: "badge text-bg-warning pending-result-badge",
+        alreadyPosted: "badge text-bg-info pending-result-badge",
+        deleted: "badge text-bg-success pending-result-badge",
+        failed: "badge text-bg-danger pending-result-badge",
+    };
+    cells.statusBadge.className =
+        statusClasses[outcome.kind] || statusClasses.failed;
+    cells.statusBadge.textContent = outcome.status;
     cells.fbrNumberCell.textContent = outcome.fbrInvoiceNumber;
     cells.detailsCell.textContent = outcome.details;
+}
+
+function setPendingBulkProgress(message) {
+    const progress = document.getElementById("pendingBulkProgress");
+    if (progress) {
+        progress.hidden = false;
+        progress.textContent = message;
+    }
+    const summary =
+        document.getElementById("pendingBulkResultsSummary");
+    if (summary) {
+        summary.textContent = message;
+    }
 }
 
 async function submitPendingInvoices(invoices, selectionLabel) {
@@ -273,7 +313,6 @@ async function submitPendingInvoices(invoices, selectionLabel) {
     }
 
     isBulkOperationRunning = true;
-    const progress = document.getElementById("pendingBulkProgress");
     const counts = {
         success: 0,
         invalid: 0,
@@ -282,32 +321,33 @@ async function submitPendingInvoices(invoices, selectionLabel) {
     };
     let completed = 0;
     let nextIndex = 0;
-    progress.hidden = false;
-    progress.textContent = `Submitting 0 of ${invoices.length} invoices...`;
-    renderPendingSubmissionResults(invoices);
+    renderPendingBulkResults(invoices, "submission");
+    setPendingBulkProgress(`Submitting 0 of ${invoices.length} invoices...`);
     updatePendingBulkControls();
 
     async function submitNext() {
         while (nextIndex < invoices.length) {
             const invoice = invoices[nextIndex++];
-            const cells = pendingSubmissionRows.get(String(invoice.id));
-            if (cells) {
-                cells.statusCell.textContent = "Submitting";
-                cells.detailsCell.textContent = "Sending invoice to FBR.";
-            }
+            updatePendingBulkResult(invoice, {
+                kind: "processing",
+                status: "Submitting",
+                fbrInvoiceNumber: "-",
+                details: "Sending invoice to FBR.",
+            });
             try {
                 const response = await postPendingInvoice(invoice);
                 const outcome = getPendingSubmissionOutcome(response);
                 counts[outcome.kind]++;
-                updatePendingSubmissionResult(invoice, outcome);
+                updatePendingBulkResult(invoice, outcome);
             } catch (error) {
                 const outcome = getPendingSubmissionOutcome(null, error);
                 counts[outcome.kind]++;
-                updatePendingSubmissionResult(invoice, outcome);
+                updatePendingBulkResult(invoice, outcome);
             }
             completed++;
-            progress.textContent =
-                `Submitting ${completed} of ${invoices.length} invoices...`;
+            setPendingBulkProgress(
+                `Submitting ${completed} of ${invoices.length} invoices...`
+            );
         }
     }
 
@@ -319,21 +359,23 @@ async function submitPendingInvoices(invoices, selectionLabel) {
         await Promise.all(
             Array.from({ length: workerCount }, () => submitNext())
         );
-        progress.textContent =
+        const summary =
             `Complete: ${counts.success} submitted, `
             + `${counts.invalid} invalid, `
             + `${counts.alreadyPosted} already posted, `
             + `${counts.failed} failed.`;
         const hasErrors = counts.invalid > 0 || counts.failed > 0;
+        setPendingBulkProgress(summary);
         showToast(
-            progress.textContent,
+            summary,
             hasErrors ? "warning" : "success",
             "Bulk Submission Complete"
         );
         await loadPendingInvoices();
     } catch (error) {
-        progress.textContent =
+        const message =
             "Bulk submission stopped unexpectedly. Review the results below before retrying.";
+        setPendingBulkProgress(message);
         showToast(
             error.message || "Bulk submission failed",
             "danger",
@@ -387,30 +429,6 @@ async function deleteDraft(invoiceId) {
     }
 }
 
-function renderPendingDeletionResults(invoices) {
-    const section = document.getElementById("pendingDeletionResults");
-    const tbody = document.getElementById("pendingDeletionResultsBody");
-    pendingDeletionRows = new Map();
-    tbody.replaceChildren();
-    invoices.forEach(invoice => {
-        const row = document.createElement("tr");
-        const invoiceCell = document.createElement("td");
-        invoiceCell.textContent =
-            invoice.internal_invoice_no || String(invoice.id);
-        const statusCell = document.createElement("td");
-        statusCell.textContent = "Queued";
-        const detailsCell = document.createElement("td");
-        detailsCell.textContent = "Waiting to delete.";
-        row.append(invoiceCell, statusCell, detailsCell);
-        tbody.appendChild(row);
-        pendingDeletionRows.set(String(invoice.id), {
-            statusCell,
-            detailsCell,
-        });
-    });
-    section.style.display = "block";
-}
-
 async function deletePendingInvoices(invoices, selectionLabel) {
     if (
         isBulkOperationRunning
@@ -429,23 +447,22 @@ async function deletePendingInvoices(invoices, selectionLabel) {
     }
 
     isBulkOperationRunning = true;
-    const progress = document.getElementById("pendingBulkProgress");
     const counts = { deleted: 0, failed: 0 };
     let completed = 0;
     let nextIndex = 0;
-    progress.hidden = false;
-    progress.textContent = `Deleting 0 of ${invoices.length} invoices...`;
-    renderPendingDeletionResults(invoices);
+    renderPendingBulkResults(invoices, "deletion");
+    setPendingBulkProgress(`Deleting 0 of ${invoices.length} invoices...`);
     updatePendingBulkControls();
 
     async function deleteNext() {
         while (nextIndex < invoices.length) {
             const invoice = invoices[nextIndex++];
-            const cells = pendingDeletionRows.get(String(invoice.id));
-            if (cells) {
-                cells.statusCell.textContent = "Deleting";
-                cells.detailsCell.textContent = "Deleting draft invoice.";
-            }
+            updatePendingBulkResult(invoice, {
+                kind: "processing",
+                status: "Deleting",
+                fbrInvoiceNumber: "-",
+                details: "Deleting draft invoice.",
+            });
             try {
                 const response = await apiFetch(`/invoices/${invoice.id}`, {
                     method: "DELETE",
@@ -456,21 +473,25 @@ async function deletePendingInvoices(invoices, selectionLabel) {
                     );
                 }
                 counts.deleted++;
-                if (cells) {
-                    cells.statusCell.textContent = "Deleted";
-                    cells.detailsCell.textContent = "Draft invoice deleted.";
-                }
+                updatePendingBulkResult(invoice, {
+                    kind: "deleted",
+                    status: "Deleted",
+                    fbrInvoiceNumber: "-",
+                    details: "Draft invoice deleted.",
+                });
             } catch (error) {
                 counts.failed++;
-                if (cells) {
-                    cells.statusCell.textContent = "Failed";
-                    cells.detailsCell.textContent =
-                        error.message || "Delete failed";
-                }
+                updatePendingBulkResult(invoice, {
+                    kind: "failed",
+                    status: "Failed",
+                    fbrInvoiceNumber: "-",
+                    details: error.message || "Delete failed",
+                });
             }
             completed++;
-            progress.textContent =
-                `Deleting ${completed} of ${invoices.length} invoices...`;
+            setPendingBulkProgress(
+                `Deleting ${completed} of ${invoices.length} invoices...`
+            );
         }
     }
 
@@ -482,17 +503,19 @@ async function deletePendingInvoices(invoices, selectionLabel) {
         await Promise.all(
             Array.from({ length: workerCount }, () => deleteNext())
         );
-        progress.textContent =
+        const summary =
             `Complete: ${counts.deleted} deleted, ${counts.failed} failed.`;
+        setPendingBulkProgress(summary);
         showToast(
-            progress.textContent,
+            summary,
             counts.failed ? "warning" : "success",
             "Bulk Delete Complete"
         );
         await loadPendingInvoices();
     } catch (error) {
-        progress.textContent =
+        const message =
             "Bulk deletion stopped unexpectedly. Review the results below.";
+        setPendingBulkProgress(message);
         showToast(
             error.message || "Bulk delete failed",
             "danger",
@@ -773,6 +796,8 @@ function updatePendingBulkControls() {
         document.getElementById("deleteSelectedPendingInvoices");
     const deleteAll =
         document.getElementById("deleteAllPendingInvoices");
+    const selectedCountLabel =
+        document.getElementById("pendingSelectedCount");
     const controlsDisabled =
         isBulkOperationRunning
         || activeSubmissionIds.size > 0
@@ -788,26 +813,30 @@ function updatePendingBulkControls() {
     if (submitSelected) {
         submitSelected.disabled =
             selectedCount === 0 || controlsDisabled;
-        submitSelected.textContent =
-            `Submit selected (${selectedCount})`;
+        document.getElementById("submitSelectedCount").textContent =
+            selectedCount;
     }
     if (submitAll) {
         submitAll.disabled =
             pendingIds.length === 0 || controlsDisabled;
-        submitAll.textContent =
-            `Submit all (${pendingIds.length})`;
+        document.getElementById("submitAllCount").textContent =
+            pendingIds.length;
     }
     if (deleteSelected) {
         deleteSelected.disabled =
             selectedCount === 0 || controlsDisabled;
-        deleteSelected.textContent =
-            `Delete selected (${selectedCount})`;
+        document.getElementById("deleteSelectedCount").textContent =
+            selectedCount;
     }
     if (deleteAll) {
         deleteAll.disabled =
             pendingIds.length === 0 || controlsDisabled;
-        deleteAll.textContent =
-            `Delete all (${pendingIds.length})`;
+        document.getElementById("deleteAllCount").textContent =
+            pendingIds.length;
+    }
+    if (selectedCountLabel) {
+        selectedCountLabel.textContent =
+            `${selectedCount} of ${pendingIds.length} selected`;
     }
     document.querySelectorAll(".pending-invoice-select").forEach(input => {
         input.disabled = controlsDisabled;
@@ -952,8 +981,7 @@ export function destroyPendingInvoices() {
         ?.removeEventListener("click", deleteAllPendingInvoices);
     pendingInvoices = [];
     selectedPendingInvoiceIds.clear();
-    pendingSubmissionRows.clear();
-    pendingDeletionRows.clear();
+    pendingBulkResultRows.clear();
     activeSubmissionIds.clear();
     activeDeletionIds.clear();
 }

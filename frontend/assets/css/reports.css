@@ -754,3 +754,235 @@
         padding: 4px 8px;
     }
 }
+
+.pending-invoices-page .pending-bulk-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin: 18px 0 12px;
+    padding: 14px 16px;
+    border: 1px solid #e3ebf2;
+    border-radius: 14px;
+    background: #f8fbfd;
+}
+
+.pending-invoices-page .pending-bulk-selection {
+    min-width: 180px;
+}
+
+.pending-invoices-page .pending-bulk-selection-count {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid #d6e9e1;
+    border-radius: 999px;
+    background: #eaf5f0;
+    color: #233f56;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.pending-invoices-page .pending-bulk-selection-help {
+    margin-top: 2px;
+    color: #718096;
+    font-size: 0.76rem;
+}
+
+.pending-invoices-page .pending-bulk-actions,
+.pending-invoices-page .pending-bulk-action-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.pending-invoices-page .pending-bulk-actions {
+    margin-left: auto;
+}
+
+.pending-invoices-page .pending-bulk-actions .btn {
+    min-height: 38px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pending-invoices-page .pending-bulk-action-divider {
+    width: 1px;
+    height: 28px;
+    margin: 0 4px;
+    background: #d8e2ea;
+}
+
+.pending-invoices-page .pending-bulk-progress {
+    flex: 1 0 100%;
+    padding-top: 9px;
+    border-top: 1px solid #e6edf2;
+    color: #536b7d;
+    font-size: 0.8rem;
+}
+
+.pending-invoices-page .pending-select-column {
+    width: 42px;
+    text-align: center;
+}
+
+.pending-invoices-page #selectAllPendingInvoices,
+.pending-invoices-page .pending-invoice-select {
+    width: 16px;
+    height: 16px;
+    accent-color: #16835f;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.pending-invoices-page .pending-invoice-select {
+    display: block;
+    margin: 0 auto;
+}
+
+.pending-invoices-page .pending-bulk-results.panel-card {
+    overflow: hidden;
+    padding: 0;
+    border-radius: 16px;
+}
+
+.pending-invoices-page .pending-bulk-results-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 18px;
+    color: inherit;
+    cursor: pointer;
+    list-style: none;
+}
+
+.pending-invoices-page .pending-bulk-results-summary::-webkit-details-marker {
+    display: none;
+}
+
+.pending-invoices-page .pending-bulk-results-summary::after {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin-left: 4px;
+    border-right: 2px solid #718096;
+    border-bottom: 2px solid #718096;
+    content: "";
+    transform: rotate(45deg);
+    transition: transform 0.16s ease;
+}
+
+.pending-invoices-page .pending-bulk-results[open] .pending-bulk-results-summary::after {
+    transform: rotate(225deg);
+}
+
+.pending-invoices-page .pending-bulk-results-summary .panel-title {
+    color: #24465f;
+    font-size: 0.92rem;
+}
+
+.pending-invoices-page .pending-bulk-results-summary .panel-subtitle {
+    max-width: 70ch;
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+}
+
+.pending-invoices-page .pending-bulk-results-body {
+    padding: 0 18px 16px;
+}
+
+.pending-invoices-page .pending-bulk-results-table {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid #e5edf3;
+    border-radius: 10px;
+}
+
+.pending-invoices-page .pending-bulk-results-table table {
+    min-width: 620px;
+}
+
+.pending-invoices-page .pending-bulk-results-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 9px 12px;
+    color: #36546b;
+    background: #f2f7fa;
+    border-bottom: 1px solid #e0e8ee;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pending-invoices-page .pending-bulk-results-table tbody td {
+    padding: 9px 12px;
+    color: #40586b;
+    border-bottom: 1px solid #edf2f5;
+    font-size: 0.8rem;
+    vertical-align: middle;
+}
+
+.pending-invoices-page .pending-result-badge {
+    min-width: 82px;
+    padding: 5px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .pending-invoices-page .pending-bulk-toolbar {
+        align-items: flex-start;
+    }
+
+    .pending-invoices-page .pending-bulk-actions {
+        flex: 1 1 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 576px) {
+    .pending-invoices-page .pending-bulk-toolbar {
+        padding: 12px;
+    }
+
+    .pending-invoices-page .pending-bulk-actions,
+    .pending-invoices-page .pending-bulk-action-group {
+        width: 100%;
+    }
+
+    .pending-invoices-page .pending-bulk-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .pending-invoices-page .pending-bulk-action-group {
+        display: contents;
+    }
+
+    .pending-invoices-page .pending-bulk-actions .btn {
+        width: 100%;
+        padding: 7px 6px;
+        font-size: 0.72rem;
+    }
+
+    .pending-invoices-page .pending-bulk-action-divider {
+        display: none;
+    }
+
+    .pending-invoices-page .pending-bulk-results-summary {
+        padding: 13px 14px;
+    }
+
+    .pending-invoices-page .pending-bulk-results-body {
+        padding: 0 12px 12px;
+    }
+}
