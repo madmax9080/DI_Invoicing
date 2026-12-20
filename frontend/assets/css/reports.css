@@ -661,6 +661,10 @@
     vertical-align: middle;
 }
 
+.reports-container .table-wrapper .donezo-table tbody td {
+    white-space: nowrap;
+}
+
 .donezo-table tbody tr:nth-child(even) td,
 .erp-table tbody tr:nth-child(even) td,
 .modern-invoice-table tbody tr:nth-child(even) td {
