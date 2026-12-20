@@ -188,6 +188,15 @@
     font-size: 0.75rem;
 }
 
+.main #appContent .reports-container .table-wrapper .donezo-table .btn {
+    box-sizing: border-box;
+    width: 64px;
+    min-width: 64px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+}
+
 .main #appContent .buyer-page-shell .edit-buyer-btn i,
 .main #appContent .buyer-page-shell .delete-buyer-btn i,
 .main #appContent .reports-container .cancel-btn i,
