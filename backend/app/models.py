@@ -188,6 +188,8 @@ class PurchaseReceiptItem(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     quantity = Column(Numeric(15, 4), nullable=False)
     unit_cost = Column(Numeric(18, 4), nullable=False, default=0)
+    sales_tax = Column(Numeric(18, 2), nullable=False, default=0, server_default="0")
+    further_tax = Column(Numeric(18, 2), nullable=False, default=0, server_default="0")
 
 
 class SupplierPayment(Base):

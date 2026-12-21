@@ -250,6 +250,8 @@ class PurchaseReceiptLineCreate(BaseModel):
     product_id: int = Field(..., ge=1)
     quantity: Decimal = Field(..., gt=0)
     unit_cost: Decimal = Field(default=Decimal("0"), ge=0)
+    sales_tax: Decimal = Field(default=Decimal("0"), ge=0)
+    further_tax: Decimal = Field(default=Decimal("0"), ge=0)
 
 
 class PurchaseReceiptCreate(BaseModel):

@@ -215,7 +215,7 @@ function productOptions(type, placeholder) {
     ].join("");
 }
 
-function addPurchaseLine(productId = "", quantity = "", unitCost = "") {
+function addPurchaseLine(productId = "", quantity = "", unitCost = "", salesTax = "", furtherTax = "") {
     const id = ++nextLineId;
     $("#purchaseLines").append(`
         <div class="inventory-line" data-line-id="${id}">
@@ -232,6 +232,14 @@ function addPurchaseLine(productId = "", quantity = "", unitCost = "") {
             <div>
                 <label for="purchaseCost${id}">Unit cost</label>
                 <input id="purchaseCost${id}" type="number" min="0" step="0.0001" class="form-control donezo-input inventory-unit-cost" value="${escapeHtml(unitCost)}">
+            </div>
+            <div>
+                <label for="purchaseSalesTax${id}">Sales tax</label>
+                <input id="purchaseSalesTax${id}" type="number" min="0" step="0.01" class="form-control donezo-input inventory-sales-tax" value="${escapeHtml(salesTax)}">
+            </div>
+            <div>
+                <label for="purchaseFurtherTax${id}">Further tax</label>
+                <input id="purchaseFurtherTax${id}" type="number" min="0" step="0.01" class="form-control donezo-input inventory-further-tax" value="${escapeHtml(furtherTax)}">
             </div>
             <button type="button" class="btn btn-outline-danger remove-inventory-line" aria-label="Remove item" title="Remove item"><i class="bi bi-x-lg"></i></button>
         </div>
@@ -279,7 +287,9 @@ async function savePurchase(event) {
         return {
             product_id: Number($(this).find(".inventory-product").val()),
             quantity: $(this).find(".inventory-quantity").val(),
-            unit_cost: $(this).find(".inventory-unit-cost").val() || "0"
+            unit_cost: $(this).find(".inventory-unit-cost").val() || "0",
+            sales_tax: $(this).find(".inventory-sales-tax").val() || "0",
+            further_tax: $(this).find(".inventory-further-tax").val() || "0"
         };
     }).get();
     await withDisabledButton("#savePurchaseBtn", async () => {
@@ -325,7 +335,13 @@ function startPurchaseEdit(receiptId) {
     $("#purchaseNotes").val(receipt.notes || "");
     $("#purchaseLines").empty();
     receipt.items.forEach(item =>
-        addPurchaseLine(item.product_id, item.quantity, item.unit_cost)
+        addPurchaseLine(
+            item.product_id,
+            item.quantity,
+            item.unit_cost,
+            item.sales_tax,
+            item.further_tax
+        )
     );
     $("#purchaseFormTitle").text("Edit purchase receipt");
     $("#purchaseFormSubtitle").text(
@@ -423,14 +439,18 @@ function renderPurchaseHistory(receipts) {
     }
     $("#purchaseHistoryBody").html(receipts.map(receipt => {
         const total = receipt.items.reduce(
-            (sum, item) => sum + Number(item.quantity) * Number(item.unit_cost),
+            (sum, item) =>
+                sum
+                + Number(item.quantity) * Number(item.unit_cost)
+                + Number(item.sales_tax || 0)
+                + Number(item.further_tax || 0),
             0
         );
         return `<tr>
             <td>${escapeHtml(receipt.received_date)}</td>
             <td class="fw-semibold">${escapeHtml(receipt.supplier_name)}</td>
             <td>${escapeHtml(receipt.supplier_reference || "-")}</td>
-            <td>${receipt.items.map(item => `${escapeHtml(item.product_name)}: ${formatNumber(item.quantity)} ${escapeHtml(item.uom)}`).join("<br>")}</td>
+            <td>${receipt.items.map(item => `${escapeHtml(item.product_name)}: ${formatNumber(item.quantity)} ${escapeHtml(item.uom)} | Sales tax ${formatMoney(item.sales_tax)} | Further tax ${formatMoney(item.further_tax)}`).join("<br>")}</td>
             <td class="text-end">${formatMoney(total)}</td>
             <td class="text-end text-nowrap">
                 <div class="d-inline-flex align-items-center gap-1">

@@ -131,6 +131,8 @@ def _purchase_rows(
                     func.sum(
                         models.PurchaseReceiptItem.quantity
                         * models.PurchaseReceiptItem.unit_cost
+                        + models.PurchaseReceiptItem.sales_tax
+                        + models.PurchaseReceiptItem.further_tax
                     ),
                     2,
                 ),

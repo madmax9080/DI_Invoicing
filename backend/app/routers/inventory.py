@@ -166,6 +166,8 @@ def list_purchases(
                     "uom": products[item.product_id].uom,
                     "quantity": item.quantity,
                     "unit_cost": item.unit_cost,
+                    "sales_tax": item.sales_tax,
+                    "further_tax": item.further_tax,
                 }
                 for item in receipt.items
             ],
@@ -212,6 +214,8 @@ def create_purchase(
             product_id=product.id,
             quantity=item.quantity,
             unit_cost=item.unit_cost,
+            sales_tax=item.sales_tax,
+            further_tax=item.further_tax,
         )
         db.add(receipt_item)
         db.add(
@@ -304,6 +308,8 @@ def update_purchase(
                 product_id=product.id,
                 quantity=item.quantity,
                 unit_cost=item.unit_cost,
+                sales_tax=item.sales_tax,
+                further_tax=item.further_tax,
             )
         )
         db.add(
