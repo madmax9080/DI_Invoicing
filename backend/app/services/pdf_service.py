@@ -14,6 +14,7 @@ from reportlab.platypus import (
     Image,
     KeepTogether,
 )
+from xml.sax.saxutils import escape
 
 def generate_invoice_pdf_rl(data: dict) -> bytes:
     def fmt_money(value):
@@ -159,8 +160,12 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     # SELLER HEADER
     # =========================================================
+    seller_address = "<br/>".join(
+        escape(line)
+        for line in str(data["seller_address"] or "").splitlines()
+    )
     seller_meta = (
-        f"{data['seller_address']}<br/>"
+        f"{seller_address}<br/>"
         f"<b>NTN/CNIC: {data['seller_ntn']}</b>"
     )
     if data.get("seller_strn"):
