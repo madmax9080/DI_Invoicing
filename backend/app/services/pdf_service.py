@@ -70,7 +70,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
                 return
             canvas = self.canv
             canvas.saveState()
-            canvas.setFillColor(colors.HexColor("#e2e8f0"))
+            canvas.setFillColor(colors.HexColor("#eef2f6"))
             canvas.setFont("Helvetica-Bold", 48)
             canvas.translate(A4[0] / 2, A4[1] / 2)
             canvas.rotate(35)
