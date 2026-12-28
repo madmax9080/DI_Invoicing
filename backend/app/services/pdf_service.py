@@ -221,17 +221,56 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     if data.get("is_draft"):
         qr_w = 58
-        qr_content = Paragraph(
-            "QR code will<br/>appear after<br/>submission.",
-            ParagraphStyle(
-                "DraftQrPlaceholder",
-                parent=styles["Normal"],
-                fontName="Helvetica",
-                fontSize=6.5,
-                leading=8,
-                textColor=muted,
-                alignment=TA_CENTER,
-            ),
+        qr_content = Table(
+            [
+                [
+                    Paragraph(
+                        "QR CODE",
+                        ParagraphStyle(
+                            "DraftQrPlaceholderTitle",
+                            parent=styles["Normal"],
+                            fontName="Helvetica-Bold",
+                            fontSize=6.5,
+                            leading=7.5,
+                            textColor=colors.white,
+                            alignment=TA_CENTER,
+                            spaceBefore=0,
+                            spaceAfter=0,
+                        ),
+                    )
+                ],
+                [
+                    Paragraph(
+                        "Available after<br/>submission",
+                        ParagraphStyle(
+                            "DraftQrPlaceholderMessage",
+                            parent=styles["Normal"],
+                            fontName="Helvetica",
+                            fontSize=6.2,
+                            leading=7.2,
+                            textColor=muted,
+                            alignment=TA_CENTER,
+                            spaceBefore=0,
+                            spaceAfter=0,
+                        ),
+                    )
+                ],
+            ],
+            colWidths=[qr_w],
+        )
+        qr_content.setStyle(
+            TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), brand),
+                ("BACKGROUND", (0, 1), (-1, 1), header_bg),
+                ("BOX", (0, 0), (-1, -1), 0.6, border),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.4, border),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 3),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ])
         )
     else:
         qr_w, qr_h = fit_size_keep_ratio(
