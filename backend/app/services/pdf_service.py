@@ -64,7 +64,21 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ih * scale
         )
     buffer = BytesIO()
-    doc = SimpleDocTemplate(
+    class InvoiceDocTemplate(SimpleDocTemplate):
+        def afterPage(self):
+            if not data.get("is_draft"):
+                return
+            canvas = self.canv
+            canvas.saveState()
+            canvas.setFillAlpha(0.18)
+            canvas.setFillColor(colors.HexColor("#475569"))
+            canvas.setFont("Helvetica-Bold", 64)
+            canvas.translate(A4[0] / 2, A4[1] / 2)
+            canvas.rotate(35)
+            canvas.drawCentredString(0, 0, "DRAFT COPY")
+            canvas.restoreState()
+
+    doc = InvoiceDocTemplate(
         buffer,
         pagesize=A4,
         leftMargin=14 * mm,
@@ -1206,23 +1220,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     # BUILD PDF
     # =========================================================
-    if data.get("is_draft"):
-        def draw_draft_watermark(canvas, _doc):
-            canvas.saveState()
-            canvas.setFillColor(colors.HexColor("#eef2f6"))
-            canvas.setFont("Helvetica-Bold", 64)
-            canvas.translate(A4[0] / 2, A4[1] / 2)
-            canvas.rotate(35)
-            canvas.drawCentredString(0, 0, "DRAFT COPY")
-            canvas.restoreState()
-
-        doc.build(
-            elements,
-            onFirstPage=draw_draft_watermark,
-            onLaterPages=draw_draft_watermark,
-        )
-    else:
-        doc.build(elements)
+    doc.build(elements)
     buffer.seek(0)
     pdf = buffer.getvalue()
     buffer.close()
