@@ -64,21 +64,61 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ih * scale
         )
     buffer = BytesIO()
-    class InvoiceDocTemplate(SimpleDocTemplate):
-        def afterPage(self):
-            if not data.get("is_draft"):
+
+    def draw_draft_watermark(canvas, center_x, center_y):
+        canvas.saveState()
+        canvas.setFillAlpha(0.18)
+        canvas.setFillColor(colors.HexColor("#475569"))
+        canvas.setFont("Helvetica-Bold", 64)
+        canvas.translate(center_x, center_y)
+        canvas.rotate(35)
+        canvas.drawCentredString(0, 0, "DRAFT COPY")
+        canvas.restoreState()
+
+    class InvoiceTable(Table):
+        def drawOn(self, canvas, x, y, _sW=0):
+            aligned_x = self._hAlignAdjust(x, _sW)
+            parent_origin = getattr(
+                canvas,
+                "_invoice_table_origin",
+                (0, 0),
+            )
+            canvas._invoice_table_origin = (
+                parent_origin[0] + aligned_x,
+                parent_origin[1] + y,
+            )
+            try:
+                super().drawOn(canvas, x, y, _sW)
+            finally:
+                canvas._invoice_table_origin = parent_origin
+
+        def _drawBkgrnd(self):
+            super()._drawBkgrnd()
+            if (
+                not data.get("is_draft")
+                or not self._bkgrndcmds
+                or self._width < 100
+                or self._height < 20
+            ):
                 return
             canvas = self.canv
+            origin_x, origin_y = getattr(
+                canvas,
+                "_invoice_table_origin",
+                (0, 0),
+            )
             canvas.saveState()
-            canvas.setFillAlpha(0.18)
-            canvas.setFillColor(colors.HexColor("#475569"))
-            canvas.setFont("Helvetica-Bold", 64)
-            canvas.translate(A4[0] / 2, A4[1] / 2)
-            canvas.rotate(35)
-            canvas.drawCentredString(0, 0, "DRAFT COPY")
+            clip = canvas.beginPath()
+            clip.rect(0, 0, self._width, self._height)
+            canvas.clipPath(clip, stroke=0)
+            draw_draft_watermark(
+                canvas,
+                A4[0] / 2 - origin_x,
+                A4[1] / 2 - origin_y,
+            )
             canvas.restoreState()
 
-    doc = InvoiceDocTemplate(
+    doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
         leftMargin=14 * mm,
@@ -189,7 +229,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     seller_meta += (
         f"<br/><b>Province: {data['province']}</b>"
     )
-    left_header = Table(
+    left_header = InvoiceTable(
         [
             [
                 Paragraph(
@@ -222,7 +262,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     if data.get("is_draft"):
         qr_w = 58
-        qr_content = Table(
+        qr_content = InvoiceTable(
             [
                 [
                     Paragraph(
@@ -294,7 +334,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         width=logo_w,
         height=logo_h,
     )
-    qr_and_logo = Table(
+    qr_and_logo = InvoiceTable(
         [[logo_img, qr_content]],
         colWidths=[
             logo_w + 2 * mm,
@@ -311,7 +351,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ])
     )
-    header = Table(
+    header = InvoiceTable(
         [
             [
                 left_header,
@@ -341,7 +381,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     # INVOICE HEADING
     # =========================================================
-    heading_tbl = Table(
+    heading_tbl = InvoiceTable(
         [
             [
                 Paragraph(
@@ -363,7 +403,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     )
     elements.append(heading_tbl)
     elements.append(Spacer(1, 5))
-    line_tbl = Table(
+    line_tbl = InvoiceTable(
         [[""]],
         colWidths=[w],
         rowHeights=[1.6],
@@ -401,7 +441,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     panel_width = (w - panel_gap) / 2
     invoice_content_width = panel_width * 2 + panel_gap
     panel_content_width = panel_width - 20
-    buyer_block = Table(
+    buyer_block = InvoiceTable(
         [
             [
                 Paragraph(
@@ -432,7 +472,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ])
     )
-    inv_block = Table(
+    inv_block = InvoiceTable(
         [
             [
                 Paragraph(
@@ -463,7 +503,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
             ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ])
     )
-    info = Table(
+    info = InvoiceTable(
         [
             [
                 buyer_block,
@@ -746,7 +786,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # ---------------------------------------------------------
     # Create item table
     # ---------------------------------------------------------
-    items = Table(
+    items = InvoiceTable(
         table_data,
         repeatRows=1,
         colWidths=col_widths,
@@ -1019,7 +1059,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         "Net Amount" if is_third_schedule_invoice else "Value Incl. of S.Tax",
         f"Rs. {fmt_money(data['grand_total'])}",
     ])
-    summary_tbl = Table(
+    summary_tbl = InvoiceTable(
         summary_rows,
         colWidths=[
             panel_width * 0.58,
@@ -1152,7 +1192,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         summary_tbl.setStyle(
             TableStyle(summary_style)
         )
-    summary_wrap = Table(
+    summary_wrap = InvoiceTable(
         [
             [
                 "",
@@ -1220,7 +1260,21 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     # BUILD PDF
     # =========================================================
-    doc.build(elements)
+    if data.get("is_draft"):
+        def draw_page_watermark(canvas, _doc):
+            draw_draft_watermark(
+                canvas,
+                A4[0] / 2,
+                A4[1] / 2,
+            )
+
+        doc.build(
+            elements,
+            onFirstPage=draw_page_watermark,
+            onLaterPages=draw_page_watermark,
+        )
+    else:
+        doc.build(elements)
     buffer.seek(0)
     pdf = buffer.getvalue()
     buffer.close()
