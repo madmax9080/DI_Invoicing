@@ -287,11 +287,11 @@ function renderTable() {
         * state.pagination.perPage + 1;
     state.invoices.forEach(inv => {
         if (!inv.items?.length) {
-            renderRow(inv, null, index++);
+            renderRow(inv, null, index++, true);
         }
         else {
-            inv.items.forEach(item => {
-                renderRow(inv, item, index++);
+            inv.items.forEach((item, itemIndex) => {
+                renderRow(inv, item, index++, itemIndex === 0);
             });
         }
     });
@@ -428,7 +428,7 @@ async function retryInvoice(id) {
     }
 }
 
-function renderRow(inv, item, index) {
+function renderRow(inv, item, index, showInvoiceActions) {
     const canDelete =
         ["failed", "invalid", "validation_failed", "pending", "cancelled"]
         .includes(inv.status);
@@ -463,16 +463,18 @@ function renderRow(inv, item, index) {
                 <i class="bi bi-trash3-fill"></i>
            </button>`
         : "-";
-    const actionBtn =
-        `<div class="report-row-actions">${actionButtons}</div>`;
-    const downloadBtn = 
-        `<button class="btn btn-sm btn-donezo-secondary download-pdf"
+    const actionBtn = showInvoiceActions
+        ? `<div class="report-row-actions">${actionButtons}</div>`
+        : "";
+    const downloadBtn = showInvoiceActions
+        ? `<button class="btn btn-sm btn-donezo-secondary download-pdf"
             data-id="${inv.id}"
             data-name="${inv.buyerBusinessName}"
             title="Download invoice PDF"
             aria-label="Download invoice PDF">
             <i class="bi bi-file-pdf"></i>
         </button>`
+        : "";
     $("#reportsTableBody").append(`
         <tr>
             <td>${index}</td>
