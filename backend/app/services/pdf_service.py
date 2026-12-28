@@ -68,7 +68,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     def draw_draft_watermark(canvas, center_x, center_y):
         canvas.saveState()
         canvas.setFillAlpha(0.04)
-        canvas.setFillColor(colors.HexColor("#64748b"))
+        canvas.setFillColor(colors.HexColor("#cbd5e1"))
         canvas.setFont("Helvetica-Bold", 64)
         canvas.translate(center_x, center_y)
         canvas.rotate(35)
