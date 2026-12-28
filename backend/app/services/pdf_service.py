@@ -219,16 +219,31 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
     # =========================================================
     # QR CODE
     # =========================================================
-    qr_w, qr_h = fit_size_keep_ratio(
-        data["qr"],
-        max_w=58,
-        max_h=58,
-    )
-    qr_img = Image(
-        data["qr"],
-        width=qr_w,
-        height=qr_h,
-    )
+    if data.get("is_draft"):
+        qr_w = 58
+        qr_content = Paragraph(
+            "QR code will<br/>appear after<br/>submission.",
+            ParagraphStyle(
+                "DraftQrPlaceholder",
+                parent=styles["Normal"],
+                fontName="Helvetica",
+                fontSize=6.5,
+                leading=8,
+                textColor=muted,
+                alignment=TA_CENTER,
+            ),
+        )
+    else:
+        qr_w, qr_h = fit_size_keep_ratio(
+            data["qr"],
+            max_w=58,
+            max_h=58,
+        )
+        qr_content = Image(
+            data["qr"],
+            width=qr_w,
+            height=qr_h,
+        )
     logo_w, logo_h = fit_size_keep_ratio(
         data["logo"],
         max_w=16 * mm,
@@ -240,7 +255,7 @@ def generate_invoice_pdf_rl(data: dict) -> bytes:
         height=logo_h,
     )
     qr_and_logo = Table(
-        [[logo_img, qr_img]],
+        [[logo_img, qr_content]],
         colWidths=[
             logo_w + 2 * mm,
             qr_w,
